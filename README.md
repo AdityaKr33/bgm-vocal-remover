@@ -52,6 +52,7 @@ Plain JavaScript modules. No framework, no build step, no npm dependencies.
 | Area | Files |
 | --- | --- |
 | The page | `index.html`, `src/studio.js`, `src/studio.css`, `src/theme.css` |
+| Reading pages | `help.html` (setup and every message), `karaoke.html`, `vocal-removal.html` (the two methods explained), `guide.html` (how it is built), `about.html`, `privacy.html` |
 | Capture and the engine window | `src/live-remover.js`, `engine.html`, `src/engine.js` |
 | AI remover | `src/ai-model.js`, `ai-pipeline.js`, `separator.js`, `fft.js`, `resampler.js`, `playback-fifo.js`, `ai-io.worklet.js` |
 | Fast remover | `src/dsp-core.js`, `src/vocal-remover.worklet.js` |
@@ -69,7 +70,7 @@ Two things are worth knowing if you read the code:
   spectrogram to the GPU, and sends the result back to be played from a buffer. Each model run sees
   about six seconds and contributes a short step of output, cross-faded into the last.
 
-**[Read the full guide](guide.html)** for how all of it works, with sixteen diagrams: the streaming
+**[Read the full guide](guide.html)** for how all of it works, with nine diagrams: the streaming
 maths, the delay budget, the frame pacing, the offline flow and the security layers.
 
 ## Put it online

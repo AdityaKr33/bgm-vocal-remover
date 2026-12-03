@@ -5,13 +5,16 @@ import { after, before, test } from 'node:test';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { createServer, request } from 'node:http';
+import { fileURLToPath } from 'node:url';
 import { SECURITY_HEADERS, CONTENT_SECURITY_POLICY } from '../security-headers.mjs';
 
 const ROOT = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, ROOT), 'utf8');
 const exists = (path) => existsSync(new URL(path, ROOT));
 
-const PAGES = ['index.html', 'guide.html', 'privacy.html', 'engine.html', '404.html'];
+// The pages people read, every one of which carries the ad tag, and then the two that must never.
+const READING = ['index.html', 'help.html', 'karaoke.html', 'vocal-removal.html', 'guide.html', 'about.html', 'privacy.html'];
+const PAGES = [...READING, 'engine.html', '404.html'];
 // The worklets are loaded by name at runtime, not imported, so the walk has to be told about them.
 const ENTRIES = ['studio.js', 'engine.js', 'ai-io.worklet.js', 'vocal-remover.worklet.js'];
 
@@ -60,7 +63,7 @@ test('the front page needs no account and loads only its own scripts and the ad 
 
 test('the ad tag is on the reading pages, and never on the engine window or the error page', () => {
   // AdSense's rules forbid ads on pages with no content of their own (error pages, a window that only plays sound).
-  for (const page of ['index.html', 'guide.html', 'privacy.html']) {
+  for (const page of READING) {
     const tags = scriptsOf(page).filter((src) => src.includes('googlesyndication'));
     assert.deepEqual(tags, [AD_TAG], `${page} should carry the AdSense tag once`);
     assert.match(read(page), /adsbygoogle\.js\?client=[^"]+"\s+crossorigin="anonymous"/, `${page}: the tag lost its crossorigin attribute`);
@@ -127,7 +130,7 @@ test("the project's own files are kept out of the Vercel deployment", () => {
   for (const path of ['serve.mjs', 'security-headers.mjs', 'netlify.toml', 'package.json', 'README.md', 'tests/', 'tools/']) {
     assert.ok(ignored.includes(path), `.vercelignore does not keep out ${path}`);
   }
-  for (const page of ['index.html', 'guide.html', 'privacy.html', 'engine.html', '404.html', 'sw.js', 'src/', 'robots.txt', 'sitemap.xml', 'ads.txt']) {
+  for (const page of [...PAGES, 'sw.js', 'src/', 'robots.txt', 'sitemap.xml', 'ads.txt']) {
     assert.ok(!ignored.includes(page), `.vercelignore would hide ${page}, which is part of the site`);
   }
 });
@@ -164,7 +167,7 @@ test('the dark tool panel sets a light text colour for the controls it holds', (
 
 test('nothing published here points at the Spotify project', () => {
   // That repository is the private half of the project. A page anyone can find should not send them to it.
-  for (const page of ['index.html', 'privacy.html', 'guide.html', 'README.md']) {
+  for (const page of [...READING, 'README.md']) {
     assert.ok(!read(page).includes('github.com/AdityaKr33/bgm-mode'), `${page} links to the Spotify project's repository`);
   }
 });
@@ -173,7 +176,7 @@ test('no published link is a placeholder pointing at some service front page', (
   // "https://ko-fi.com/" with no account after it reaches Ko-fi's own homepage, which tells a visitor nothing
   // and makes the site look unfinished. Every outbound link has to go somewhere that is actually ours.
   const SERVICES = ['ko-fi.com', 'buymeacoffee.com', 'patreon.com', 'paypal.me', 'github.com/sponsors'];
-  for (const page of ['index.html', 'privacy.html']) {
+  for (const page of READING) {
     for (const [, href] of read(page).matchAll(/href="(https:\/\/[^"]+)"/g)) {
       const service = SERVICES.find((name) => href.includes(name));
       if (!service) continue;
@@ -220,7 +223,7 @@ test('robots.txt and the sitemap offer the public pages and hide the rest', () =
   for (const hidden of ['/engine.html', '/tests/', '/tools/']) {
     assert.ok(robots.includes(`Disallow: ${hidden}`), `robots.txt should hide ${hidden}`);
   }
-  for (const page of ['/', '/guide', '/privacy']) assert.ok(sitemap.includes(`<loc>https://`) && sitemap.includes(`${page}<`), `the sitemap is missing ${page}`);
+  for (const page of ['/', '/guide', '/privacy', '/help', '/karaoke', '/vocal-removal', '/about']) assert.ok(sitemap.includes(`<loc>https://`) && sitemap.includes(`${page}<`), `the sitemap is missing ${page}`);
   assert.ok(robots.includes('Sitemap: '), 'robots.txt should point at the sitemap');
 });
 
@@ -228,7 +231,7 @@ test('one command replaces every address that is still a placeholder', () => {
   const setter = read('tools/set-domain.mjs');
   const placeholder = setter.match(/const PLACEHOLDER = '([^']+)'/)[1];
   const listed = setter.match(/const FILES = \[([^\]]+)\]/)[1].match(/'([^']+)'/g).map((name) => name.slice(1, -1));
-  for (const file of ['index.html', 'guide.html', 'privacy.html', 'sitemap.xml', 'robots.txt']) {
+  for (const file of [...READING, 'sitemap.xml', 'robots.txt']) {
     if (!read(file).includes(placeholder)) continue; // already pointed at a real address
     assert.ok(listed.includes(file), `${file} still has the placeholder but set-domain.mjs doesn't touch it`);
   }
@@ -246,7 +249,7 @@ const freePort = () => new Promise((resolve) => {
 let server;
 before(async () => {
   const port = await freePort();
-  const child = spawn(process.execPath, ['serve.mjs'], { cwd: new URL('.', ROOT).pathname.slice(1), env: { ...process.env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(process.execPath, ['serve.mjs'], { cwd: fileURLToPath(ROOT), env: { ...process.env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'] });
   await new Promise((resolve, reject) => {
     child.stdout.on('data', (chunk) => String(chunk).includes('running') && resolve());
     child.once('exit', (code) => reject(new Error(`serve.mjs exited (${code})`)));
@@ -267,7 +270,7 @@ const ask = (method, path, headers = {}) => new Promise((resolve, reject) => {
 });
 
 test('the server hands out the public files, with the headers on every one', async () => {
-  for (const path of ['/', '/index.html', '/guide.html', '/privacy.html', '/robots.txt', '/sitemap.xml', '/ads.txt', '/src/studio.js', '/src/theme.css']) {
+  for (const path of ['/', '/index.html', ...READING.map((page) => `/${page}`), '/robots.txt', '/sitemap.xml', '/ads.txt', '/src/studio.js', '/src/theme.css']) {
     const res = await ask('GET', path);
     assert.equal(res.status, 200, `GET ${path}`);
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) {

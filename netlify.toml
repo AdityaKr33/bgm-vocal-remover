@@ -25,6 +25,26 @@
   status = 200
 
 [[redirects]]
+  from = "/help"
+  to = "/help.html"
+  status = 200
+
+[[redirects]]
+  from = "/karaoke"
+  to = "/karaoke.html"
+  status = 200
+
+[[redirects]]
+  from = "/vocal-removal"
+  to = "/vocal-removal.html"
+  status = 200
+
+[[redirects]]
+  from = "/about"
+  to = "/about.html"
+  status = 200
+
+[[redirects]]
   from = "/serve.mjs"
   to = "/404.html"
   status = 404

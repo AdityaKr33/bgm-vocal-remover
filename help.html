@@ -1,0 +1,264 @@
+<!doctype html>
+<!-- Help and troubleshooting: every message the remover can show (src/studio.js, src/live-remover.js, src/engine.js)
+     and what to do about it, plus the setup steps in more detail than the front page has room for. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Help: Setting Up and Fixing the Live Vocal Remover | BGM Mode</title>
+  <meta name="description" content="Step-by-step setup for BGM Mode's live vocal remover in Chrome, Edge and Brave, what every message means, and fixes for no sound, vocals still audible, delay, crackles and AI mode not starting.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <!-- SET YOUR DOMAIN: run `node tools/set-domain.mjs https://your-site.example` once after deploying. -->
+  <link rel="canonical" href="https://bgm-vocal-remover.vercel.app/help">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://bgm-vocal-remover.vercel.app/help">
+  <meta property="og:title" content="Help: setting up and fixing the live vocal remover">
+  <meta property="og:description" content="Setup in Chrome, Edge and Brave, what every message means, and fixes for the common problems.">
+  <meta property="og:image" content="https://bgm-vocal-remover.vercel.app/share.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="icons/icon-32.png" sizes="32x32">
+  <meta name="theme-color" content="#f4ebdb">
+  <link rel="stylesheet" href="src/theme.css">
+  <link rel="stylesheet" href="src/studio.css">
+  <!-- Google AdSense. Its hosts are allowed in security-headers.mjs; ads.txt names the same publisher. -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4372918574861739"
+       crossorigin="anonymous"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Help: setting up and fixing the live vocal remover",
+    "description": "Setup in Chrome, Edge and Brave, what every message means, and fixes for the common problems.",
+    "author": { "@type": "Person", "name": "Aditya Kumar" },
+    "datePublished": "2026-12-03",
+    "dateModified": "2026-12-03",
+    "isAccessibleForFree": true
+  }
+  </script>
+</head>
+<body class="studio">
+  <header class="st-top">
+    <a class="st-brand" href="./">
+      <span class="st-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+      BGM Mode
+    </a>
+    <nav class="st-nav" aria-label="Pages">
+      <a href="./">Remover</a>
+      <a href="help.html" aria-current="page">Help</a>
+      <a href="karaoke.html">Karaoke</a>
+      <a href="vocal-removal.html">Explained</a>
+      <a href="about.html">About</a>
+    </nav>
+  </header>
+
+  <main class="st-band st-prose">
+    <p class="st-wide st-crumb"><a href="./">BGM Mode</a> › Help</p>
+    <h1>Help: setting up and fixing the live vocal remover</h1>
+    <p class="st-wide st-updated">Last updated 3 December 2026.</p>
+
+    <p class="st-wide">
+      This page walks through the setup slowly, explains every message the remover can show, and lists the
+      fixes for the problems people actually run into. If yours is not here, the last section says how to
+      reach me.
+    </p>
+
+    <ol class="st-wide st-toc">
+      <li><a href="#before">Before you start</a></li>
+      <li><a href="#setup">Setting it up, step by step</a></li>
+      <li><a href="#using">Switching songs, tabs and settings</a></li>
+      <li><a href="#messages">What each message means</a></li>
+      <li><a href="#problems">Common problems and fixes</a></li>
+      <li><a href="#ai">Getting AI mode to run</a></li>
+      <li><a href="#browsers">Phones, tablets, Safari and Firefox</a></li>
+      <li><a href="#reset">Starting fresh</a></li>
+      <li><a href="#contact">Still stuck?</a></li>
+    </ol>
+
+    <h2 id="before">Before you start</h2>
+    <ul class="st-wide">
+      <li><b>A computer</b> running Windows, macOS, Linux or ChromeOS.</li>
+      <li><b>Chrome, Edge or Brave</b>, reasonably up to date. These are the browsers that can share one tab's sound with another page, which is the whole trick.</li>
+      <li><b>The music in its own tab.</b> YouTube, YouTube Music, SoundCloud, Bandcamp, a radio station, a file you dragged into a tab: anything that plays in the browser. Apps outside the browser (the Spotify desktop app, for example) cannot be shared.</li>
+      <li><b>Pop-ups allowed</b> for this site, or at least one click to allow them when the browser asks. The cleaned sound plays through a small window.</li>
+      <li><b>For AI mode:</b> a graphics card the browser can use through WebGPU. Most laptops from the last few years have one. Without it the Fast remover runs instead.</li>
+    </ul>
+
+    <h2 id="setup">Setting it up, step by step</h2>
+    <ol class="st-wide">
+      <li><b>Open the music</b> in another tab and start it playing. You can pause it again; it just helps to see which tab is which.</li>
+      <li><b>Come back to BGM Mode</b> and choose <b>AI</b> or <b>Fast</b>. The first time you choose AI, press <b>Download</b> to fetch the 56 MB model. That happens once; afterwards it loads from your own browser.</li>
+      <li><b>Press Start.</b> The browser opens its sharing dialog. Pick the <b>tab</b> (in Chrome the list is headed “Chrome Tab”), not a window or the whole screen.</li>
+      <li><b>Leave “Also share tab audio” switched on.</b> It sits under the list of tabs. Without it the browser shares a silent picture of the tab and the remover has nothing to work on.</li>
+      <li><b>Press Share.</b> A small BGM Mode window opens and starts playing the music without the vocals. The original tab goes quiet: the browser mutes it while it is shared, so you only hear the cleaned version.</li>
+      <li><b>Keep the small window open.</b> Minimising it or putting it behind other windows is fine. Closing it stops the remover.</li>
+    </ol>
+    <p class="st-wide st-note">
+      If the small window says <b>Start sound</b>, click it. Browsers do not let a page start making sound until
+      you have clicked something in it, and the small window is a page of its own.
+    </p>
+
+    <h2 id="using">Switching songs, tabs and settings</h2>
+    <h3>Next song, same tab</h3>
+    <p class="st-wide">
+      Nothing to do. The remover follows whatever the shared tab plays, so playlists, autoplay and skipping all
+      carry on as normal.
+    </p>
+    <h3>Music in a different tab</h3>
+    <p class="st-wide">
+      While a tab is shared, Chrome and Edge show a bar along the top of your other tabs. Go to the new tab and
+      press <b>Share this tab instead</b> in that bar. The remover switches over without stopping. Or press Stop in
+      BGM Mode and Start again.
+    </p>
+    <h3>AI, Fast, Strength and Sound</h3>
+    <p class="st-wide">
+      All of these can be changed while it runs and take effect within a moment. <b>Strength</b> sets how much of
+      the voice is taken out: 100 % removes as much as the remover can, lower settings leave a quiet guide vocal.
+      <b>Sound</b> opens the tone controls and the twelve ready-made styles. Your choices are remembered in this
+      browser for next time.
+    </p>
+    <h3>Stopping</h3>
+    <p class="st-wide">
+      Press <b>Stop</b>, press <b>Stop sharing</b> in the browser's bar, or close the small window. Any one of
+      them ends the share, and the original tab's sound comes straight back.
+    </p>
+
+    <h2 id="messages">What each message means</h2>
+    <p class="st-wide">These are the exact words the remover shows, and what to do about each.</p>
+    <div class="st-wide st-table">
+      <table>
+        <thead><tr><th scope="col">Message</th><th scope="col">What it means and what to do</th></tr></thead>
+        <tbody>
+          <tr><td>Tab sharing was cancelled — the live remover needs it to hear the music.</td><td>The sharing dialog was closed without choosing a tab. Press Start again and pick the music tab.</td></tr>
+          <tr><td>No sound was shared — keep “Also share tab audio” switched on and try again.</td><td>A tab was shared but its sound was not. Press Start again and make sure the audio switch under the tab list is on. If you picked a window or the whole screen, pick a tab instead: only tabs offer their sound.</td></tr>
+          <tr><td>Your browser blocked the small sound window — click “Open window”.</td><td>The pop-up blocker caught the sound window. Press <b>Open window</b>. To stop it happening again, allow pop-ups for this site from the icon at the right of the address bar.</td></tr>
+          <tr><td>Allow pop-ups for this site — the live remover plays through a small window.</td><td>The browser blocked the window a second time. Allow pop-ups for this site in the address bar, then press Open window again.</td></tr>
+          <tr><td>The live remover window didn’t open properly — try again.</td><td>The small window opened but never finished loading, usually because it was closed straight away or the connection dropped. Press Start again.</td></tr>
+          <tr><td>AI mode needs a one-time 56 MB model download. It stays in this browser.</td><td>You chose AI and the model is not on this computer yet. Press Download. Until it finishes, the Fast remover plays.</td></tr>
+          <tr><td>Using the fast remover because AI can’t run here: …</td><td>AI mode was chosen but could not start. The reason follows the colon. The two common ones are below, under <a href="#ai">Getting AI mode to run</a>.</td></tr>
+          <tr><td>This recording is mono, so the fast remover can’t separate its vocals — the AI remover can.</td><td>The song has the same sound in both speakers (common with old recordings and some live streams). The Fast remover works by finding what sits in the centre, and in a mono song everything does, so it leaves the song alone rather than removing it all. Switch to AI.</td></tr>
+          <tr><td>The live remover needs a computer: phones and tablets can’t share a tab’s sound.</td><td>See <a href="#browsers">Phones, tablets, Safari and Firefox</a>.</td></tr>
+          <tr><td>Safari / Firefox can’t share a tab’s sound, which the live remover needs: use Chrome or Edge for it.</td><td>Open this page in Chrome, Edge or Brave instead.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="problems">Common problems and fixes</h2>
+    <h3>I hear nothing at all</h3>
+    <ul class="st-wide">
+      <li>Check the small window. If it shows <b>Start sound</b>, click it.</li>
+      <li>Check that the music tab is actually playing. The remover can only pass on what the tab plays.</li>
+      <li>Check the small window is not muted: right-click its title bar or look for a crossed-out speaker in the tab strip.</li>
+      <li>If you shared the wrong tab, use <b>Share this tab instead</b> on the right one.</li>
+    </ul>
+    <h3>The vocals are still there</h3>
+    <ul class="st-wide">
+      <li>Look at which remover is actually running. The small window says “AI vocal remover running” or “Fast vocal remover running”. If you chose AI but Fast is running, the model is still loading or AI could not start.</li>
+      <li>Check <b>Strength</b> is at 100 %.</li>
+      <li>The Fast remover takes out what is mixed dead centre. Backing vocals spread to the sides, harmonies, choirs and a lot of reverb are not in the centre, so they stay. The AI remover handles these far better.</li>
+      <li>Some songs fight back: vocal samples used as an instrument, heavily processed voices and live recordings with crowd singing. Even the AI remover leaves traces there. <a href="vocal-removal.html">How vocal removal works</a> explains why.</li>
+    </ul>
+    <h3>The sound is behind the video</h3>
+    <p class="st-wide">
+      That is expected in AI mode. The model listens to about six seconds of music at a time, so the cleaned sound
+      runs roughly 1.3 to 1.5 seconds behind the picture on a recent laptop graphics card, a little more on a slower
+      one. The Fast remover has almost no delay. If you are singing along to on-screen lyrics, the
+      <a href="karaoke.html">karaoke guide</a> has a few ways round it.
+    </p>
+    <h3>Crackles, gaps or stutters</h3>
+    <ul class="st-wide">
+      <li>Something else is busy on the graphics card: a game, a video call, a 4K video, lots of open tabs. Close what you can.</li>
+      <li>On a laptop, plug it in. On battery many laptops slow the graphics card down.</li>
+      <li>If it keeps happening, switch to <b>Fast</b>. It uses very little computing power.</li>
+    </ul>
+    <h3>I hear the song twice, or an echo</h3>
+    <p class="st-wide">
+      The shared tab is muted while it is shared, so the original should be silent. If you hear it as well, the
+      song is probably playing in a second tab or app that is not the shared one. Pause that one.
+    </p>
+    <h3>It is too quiet, too loud or too bassy</h3>
+    <p class="st-wide">
+      Removing the voice takes energy out of the song, so it can sound thinner. Open <b>Sound</b> and try a style:
+      <i>Laptop speakers</i> adds body to small speakers, <i>Bass boost</i> adds thump, <i>Late night</i> calms both
+      ends down. A limiter at the end keeps the level safe whatever you choose.
+    </p>
+
+    <h2 id="ai">Getting AI mode to run</h2>
+    <h3>“AI mode needs WebGPU — use an up-to-date Chrome or Edge.”</h3>
+    <p class="st-wide">
+      AI mode runs on your graphics card through WebGPU, a browser feature for using the GPU. If the browser does
+      not offer it:
+    </p>
+    <ul class="st-wide">
+      <li>Update the browser and restart it.</li>
+      <li>Turn on hardware acceleration. In Chrome: Settings › System › “Use graphics acceleration when available”. In Edge: Settings › System and performance › “Use graphics acceleration when available”. Restart the browser.</li>
+      <li>Type <code>chrome://gpu</code> (or <code>edge://gpu</code>) into the address bar. Near the top, WebGPU should say “Hardware accelerated”. If it says disabled, your graphics driver may be on the browser's block list: updating the driver often fixes it.</li>
+    </ul>
+    <h3>“this GPU is too slow for live AI separation”</h3>
+    <p class="st-wide">
+      When AI starts, it times a few runs of the model. If one run takes longer than 2.5 seconds, the card cannot
+      keep up with music playing in real time, so the remover switches to Fast by itself rather than stutter. Close
+      other heavy tabs and plug the laptop in, then press Stop and Start to try again. Some older or very low-power
+      graphics chips will never be fast enough; Fast mode is there for them.
+    </p>
+    <h3>The model download stalls or fails</h3>
+    <p class="st-wide">
+      The model comes from Hugging Face, and the code that runs it from the jsDelivr network. A school or office
+      network, a VPN or an ad blocker set to block those may stop it. Press <b>Try again</b>, or try another network.
+      Once the download has finished it is kept in the browser and needs no connection again.
+    </p>
+
+    <h2 id="browsers">Phones, tablets, Safari and Firefox</h2>
+    <p class="st-wide">
+      The remover needs the browser to hand one tab's sound to another page. Today only Chromium browsers on a
+      computer (Chrome, Edge, Brave, and others built on Chromium) can do that. Safari and Firefox can share a tab's
+      picture but not its sound, and no phone or tablet browser can share a tab at all. That is a limit of the
+      browsers, not something this site can work round. If they add it, the remover will start working there
+      without any change.
+    </p>
+
+    <h2 id="reset">Starting fresh</h2>
+    <p class="st-wide">
+      Everything BGM Mode keeps lives in your browser: your settings and the AI model.
+      To clear them, open the site's settings from the icon left of the address bar and choose to delete its data.
+      The next visit starts as if it were the first, and AI mode will ask to download the model again.
+      <a href="privacy.html">The privacy policy</a> lists exactly what is stored.
+    </p>
+
+    <h2 id="contact">Still stuck?</h2>
+    <p class="st-wide">
+      Open an issue on the
+      <a href="https://github.com/AdityaKr33/bgm-vocal-remover/issues" target="_blank" rel="noreferrer">GitHub repository</a>
+      or message me through the links on the <a href="about.html#contact">About page</a>. It helps to say which
+      browser and version you use (from its About page), your operating system, the music site, and the exact
+      message the remover shows.
+    </p>
+  </main>
+
+  <footer class="st-foot">
+    <div class="st-foot-grid">
+      <div>
+        <h2>BGM Mode</h2>
+        <p>A live vocal remover that runs in your browser and uploads nothing. Free, with no account.</p>
+      </div>
+      <div>
+        <h2>Guides</h2>
+        <p class="st-social st-col">
+          <a href="help.html">Help and troubleshooting</a>
+          <a href="karaoke.html">Make a karaoke track from any song</a>
+          <a href="vocal-removal.html">How vocal removal works</a>
+          <a href="guide.html">How BGM Mode is built</a>
+        </p>
+      </div>
+      <div>
+        <h2>About</h2>
+        <p class="st-social st-col">
+          <a href="about.html">About and contact</a>
+          <a href="privacy.html">Privacy</a>
+          <a href="https://github.com/AdityaKr33/bgm-vocal-remover" target="_blank" rel="noreferrer">Source code</a>
+        </p>
+      </div>
+    </div>
+    <p class="st-fine">Not affiliated with, or endorsed by, any music service. Vocal removal is for personal use: respect the rights of the music you process.</p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!doctype html>
+<!-- A plain-language explainer: the two ways to take a voice out of a finished song, with the real numbers from
+     src/dsp-core.js (the Fast remover) and src/separator.js / src/ai-model.js (the AI remover). guide.html has the
+     engineering detail; this page is for someone who just wants to know why it works and where it does not. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>How Vocal Removers Work: Phase Cancellation vs AI Separation | BGM Mode</title>
+  <meta name="description" content="Why taking the singer out of a finished song is hard, how the old centre-cancel trick and modern AI separation each do it, what artefacts you hear and why, explained with the real numbers from a working remover.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <!-- SET YOUR DOMAIN: run `node tools/set-domain.mjs https://your-site.example` once after deploying. -->
+  <link rel="canonical" href="https://bgm-vocal-remover.vercel.app/vocal-removal">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://bgm-vocal-remover.vercel.app/vocal-removal">
+  <meta property="og:title" content="How vocal removers work: phase cancellation vs AI separation">
+  <meta property="og:description" content="The two ways to take a voice out of a finished song, and why each leaves what it leaves.">
+  <meta property="og:image" content="https://bgm-vocal-remover.vercel.app/share.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="icons/icon-32.png" sizes="32x32">
+  <meta name="theme-color" content="#f4ebdb">
+  <link rel="stylesheet" href="src/theme.css">
+  <link rel="stylesheet" href="src/studio.css">
+  <!-- Google AdSense. Its hosts are allowed in security-headers.mjs; ads.txt names the same publisher. -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4372918574861739"
+       crossorigin="anonymous"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "How vocal removers work: phase cancellation vs AI separation",
+    "description": "The two ways to take a voice out of a finished song, and why each leaves what it leaves.",
+    "author": { "@type": "Person", "name": "Aditya Kumar" },
+    "datePublished": "2026-12-03",
+    "dateModified": "2026-12-03",
+    "about": ["Vocal removal", "Source separation", "Digital signal processing", "Karaoke"],
+    "isAccessibleForFree": true
+  }
+  </script>
+</head>
+<body class="studio">
+  <header class="st-top">
+    <a class="st-brand" href="./">
+      <span class="st-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+      BGM Mode
+    </a>
+    <nav class="st-nav" aria-label="Pages">
+      <a href="./">Remover</a>
+      <a href="help.html">Help</a>
+      <a href="karaoke.html">Karaoke</a>
+      <a href="vocal-removal.html" aria-current="page">Explained</a>
+      <a href="about.html">About</a>
+    </nav>
+  </header>
+
+  <main class="st-band st-prose">
+    <p class="st-wide st-crumb"><a href="./">BGM Mode</a> › Guides</p>
+    <h1>How vocal removers work: phase cancellation vs AI separation</h1>
+    <p class="st-wide st-updated">By Aditya Kumar. Last updated 3 December 2026.</p>
+
+    <p class="st-wide">
+      A finished song is not a stack of separate tracks. By the time it reaches you, the voice, drums, bass and
+      guitars have been added together into two signals, one per speaker. Getting the voice back out is like
+      getting the eggs back out of a baked cake. There are two broad ways to try, and BGM Mode has one of each.
+      This page explains both in plain terms, with the actual numbers the site uses, so you know what to expect from
+      any vocal remover, not just this one.
+    </p>
+
+    <h2>Why the voice is hard to find</h2>
+    <p class="st-wide">
+      Every instrument in a mix overlaps the others. A singer's voice sits roughly between 100 Hz and 1 kHz for the
+      notes themselves, with consonants and breath reaching up past 8 kHz. Guitars, pianos, synths and the snare
+      drum all live in that same range. There is no frequency you can simply turn down to lose the voice and keep the
+      rest. A vocal remover has to find some other property that tells the voice apart.
+    </p>
+
+    <h2>Method 1: cancel whatever is in the centre</h2>
+    <p class="st-wide">
+      The oldest trick relies on how songs are mixed. The lead vocal is almost always placed dead centre: exactly
+      the same in the left and right speakers. Most instruments are spread a little to one side or the other.
+      Subtract the right channel from the left, and anything identical in both cancels out. That is what the
+      “karaoke” button on 1990s hi-fi systems did.
+    </p>
+    <p class="st-wide">It works, a bit, and it has four well-known problems:</p>
+    <ul class="st-wide">
+      <li><b>The bass and kick drum vanish too.</b> They are also mixed in the centre, so plain subtraction leaves a thin, hollow song.</li>
+      <li><b>The snare disappears.</b> Same reason.</li>
+      <li><b>The result is mono.</b> Left minus right is one signal, so the stereo picture collapses.</li>
+      <li><b>Anything not exactly centred survives.</b> Reverb on the voice is spread wide on purpose, so it stays as a ghostly echo. So do backing vocals and double-tracked vocals panned left and right.</li>
+    </ul>
+
+    <h3>How a modern centre remover does better</h3>
+    <p class="st-wide">
+      BGM Mode's <b>Fast</b> remover uses the same idea but much more carefully. It cuts the sound into short
+      overlapping slices (4096 samples, under a tenth of a second) and splits each slice into about two thousand
+      narrow frequency bands. In every band it measures how “centred” the sound is: same level in both speakers,
+      same timing, moving together. It then removes only that centred part, and never more than the quieter side
+      holds, so an instrument panned to one side cannot be hurt. On top of that:
+    </p>
+    <ul class="st-wide">
+      <li><b>Below 120 Hz nothing is removed</b>, and removal fades in up to 200 Hz. The bass guitar and kick drum stay whole.</li>
+      <li><b>Drum hits are protected.</b> A kick or snare hit is sudden and spreads across many frequencies at once; a sung note is a few steady tones. Comparing each band with its own recent past and with its neighbours tells the two apart. Hits are kept up to 3.5 kHz, with the protection fading out by 6 kHz so the singer's “s” and “t” sounds are still removed.</li>
+      <li><b>The very top is treated gently.</b> Above 9 kHz removal eases off, to 40 % by 16 kHz, so cymbals and air keep their shine.</li>
+      <li><b>The stereo picture is kept.</b> Only the centred part is subtracted from each speaker, so what was wide stays wide.</li>
+      <li><b>Mono songs are left alone.</b> If the two speakers are nearly identical (the difference is more than 30 dB below the shared sound), everything is “centre”, and removing it would remove the song. The remover notices and stands back.</li>
+    </ul>
+    <p class="st-wide">
+      All of this is cheap enough to run on any computer with almost no delay. But it is still blind to anything off
+      centre, which is why it leaves backing vocals and reverb behind.
+    </p>
+
+    <h2>Method 2: teach a model what a voice sounds like</h2>
+    <p class="st-wide">
+      The second approach ignores where a sound sits and asks what it sounds like. Researchers train a neural
+      network on thousands of songs for which they have the separate studio tracks: the network hears the full mix
+      and is marked on how close it gets to the music-only track. Over many hours of training it learns the
+      fingerprints of a human voice: its harmonics, how vowels shape them, how it glides between notes, the noise of
+      breath and consonants.
+    </p>
+    <p class="st-wide">
+      BGM Mode's <b>AI</b> remover uses one such network: MDX-Net “Inst HQ 5”, trained by the Ultimate Vocal
+      Remover project. It works on a picture of the sound called a spectrogram: time along one axis, frequency up the
+      other, about 2,500 frequency rows each 8.6 Hz apart. The model looks at 256 columns of that picture at once,
+      about six seconds of music, and paints the version without a voice. That picture is then turned back into
+      sound.
+    </p>
+    <p class="st-wide">
+      Because it recognises the voice by its sound rather than its position, it removes off-centre backing vocals,
+      harmonies and most of the reverb as well, works on mono recordings, and leaves the drums and bass alone. Measured
+      on a test of a voice over a band, the voice comes out about 33 dB quieter (roughly 2 % of its level) while the
+      music is rebuilt faithfully.
+    </p>
+
+    <h3>Why the AI remover has a delay</h3>
+    <p class="st-wide">
+      The model needs context: to decide whether a sound is a voice, it has to hear what comes just after it, not
+      just before. Running a six-second picture on every tiny slice would be far too slow, so BGM Mode slides the
+      window forward in steps, runs the model, and keeps only the newest piece whose “future” the model has already
+      heard. That future, plus the time the model takes to run, is the delay: about 1.3 to 1.5 seconds on a recent
+      laptop graphics card. A slower card needs bigger steps and a longer delay; one that needs more than 2.5 seconds
+      per run cannot keep up, and the site falls back to the Fast remover.
+    </p>
+    <h3>Why it needs a graphics card</h3>
+    <p class="st-wide">
+      The model file is 56 MB of numbers, and every run multiplies the whole spectrogram through it. A graphics card
+      does that kind of arithmetic thousands of times faster than a normal processor. BGM Mode runs it in the browser
+      through WebGPU, the browser's way of using the graphics card, which is why your music never has to be uploaded
+      to someone else's computer to be processed.
+    </p>
+
+    <h2>The two side by side</h2>
+    <div class="st-wide st-table">
+      <table>
+        <thead><tr><th scope="col"></th><th scope="col">Centre cancellation (Fast)</th><th scope="col">AI separation</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Finds the voice by</th><td>Where it sits in the stereo mix</td><td>What it sounds like</td></tr>
+          <tr><th scope="row">Lead vocal</th><td>Much quieter</td><td>About 2 % of its level</td></tr>
+          <tr><th scope="row">Backing vocals, reverb</th><td>Stay</td><td>Mostly removed</td></tr>
+          <tr><th scope="row">Mono recordings</th><td>Cannot help</td><td>Works</td></tr>
+          <tr><th scope="row">Bass and drums</th><td>Protected by rules</td><td>Kept because the model knows them</td></tr>
+          <tr><th scope="row">Delay</th><td>Almost none</td><td>About 1.3–1.5 s live</td></tr>
+          <tr><th scope="row">Computing power</th><td>Tiny</td><td>A graphics card</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="st-wide">
+      Websites that ask you to upload a file usually run an AI model too, often a bigger one, on their own servers.
+      They can take as long as they like and look at the whole song at once, so the result can be a little cleaner.
+      The price is the upload, the wait, a file size limit, and handing your music to a stranger's computer. A live
+      remover trades a little quality for instant results on whatever is already playing.
+    </p>
+
+    <h2>The sounds you might hear, and why</h2>
+    <ul class="st-wide">
+      <li><b>A faint ghost of the singer, with echo.</b> Usually reverb that sits off centre: the Fast remover cannot reach it. Switch to AI.</li>
+      <li><b>A watery, “underwater” swirl.</b> Where voice and instruments share the same frequencies, removing one dents the other for a moment. Both methods do it a little; it is worst on dense mixes.</li>
+      <li><b>Cymbals or hi-hats a touch dull.</b> The voice's “s” sounds live up with the cymbals, and removing one can soften the other.</li>
+      <li><b>Bits of a word getting through.</b> Shouts, whispers and spoken lines sound less like singing, so the model is less sure of them.</li>
+      <li><b>Synth hooks or vocal chops disappearing.</b> A processed voice used as an instrument looks like voice to the model, and it goes.</li>
+    </ul>
+
+    <h2>Try it, or read more</h2>
+    <p class="st-wide">
+      You can hear both methods on your own music in a minute: <a href="./">open the remover</a>, start a song in
+      another tab and switch between AI and Fast while it plays. For practical settings, see
+      <a href="karaoke.html">making a karaoke track</a>. For the engineering, with diagrams of the streaming
+      pipeline, read <a href="guide.html">how BGM Mode is built</a>.
+    </p>
+  </main>
+
+  <footer class="st-foot">
+    <div class="st-foot-grid">
+      <div>
+        <h2>BGM Mode</h2>
+        <p>A live vocal remover that runs in your browser and uploads nothing. Free, with no account.</p>
+      </div>
+      <div>
+        <h2>Guides</h2>
+        <p class="st-social st-col">
+          <a href="help.html">Help and troubleshooting</a>
+          <a href="karaoke.html">Make a karaoke track from any song</a>
+          <a href="vocal-removal.html">How vocal removal works</a>
+          <a href="guide.html">How BGM Mode is built</a>
+        </p>
+      </div>
+      <div>
+        <h2>About</h2>
+        <p class="st-social st-col">
+          <a href="about.html">About and contact</a>
+          <a href="privacy.html">Privacy</a>
+          <a href="https://github.com/AdityaKr33/bgm-vocal-remover" target="_blank" rel="noreferrer">Source code</a>
+        </p>
+      </div>
+    </div>
+    <p class="st-fine">Not affiliated with, or endorsed by, any music service. Vocal removal is for personal use: respect the rights of the music you process.</p>
+  </footer>
+</body>
+</html>

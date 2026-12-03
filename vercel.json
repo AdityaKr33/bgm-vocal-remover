@@ -8,6 +8,22 @@
     {
       "source": "/privacy",
       "destination": "/privacy.html"
+    },
+    {
+      "source": "/help",
+      "destination": "/help.html"
+    },
+    {
+      "source": "/karaoke",
+      "destination": "/karaoke.html"
+    },
+    {
+      "source": "/vocal-removal",
+      "destination": "/vocal-removal.html"
+    },
+    {
+      "source": "/about",
+      "destination": "/about.html"
     }
   ],
   "headers": [

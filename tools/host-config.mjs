@@ -9,8 +9,15 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { SECURITY_HEADERS } = await import(pathToFileURL(join(root, 'security-headers.mjs')).href);
 
-// Short addresses for the two reading pages, served without a redirect so the offline copy never caches one.
-export const PRETTY = { '/guide': '/guide.html', '/privacy': '/privacy.html' };
+// Short addresses for the reading pages, served without a redirect so the offline copy never caches one.
+export const PRETTY = {
+  '/guide': '/guide.html',
+  '/privacy': '/privacy.html',
+  '/help': '/help.html',
+  '/karaoke': '/karaoke.html',
+  '/vocal-removal': '/vocal-removal.html',
+  '/about': '/about.html',
+};
 // The project's own files. They are not part of the website.
 export const PRIVATE = ['/serve.mjs', '/security-headers.mjs', '/package.json', '/README.md', '/netlify.toml', '/vercel.json', '/.gitignore', '/.vercelignore', '/tests/*', '/tools/*'];
 

@@ -1,18 +1,18 @@
 <!doctype html>
-<!-- The guide, as a page of the site. Written from the project's own code; see README.md for how it is rebuilt. -->
+<!-- The guide, as a page of the site. Written from this repository's code and checked against it in December 2026. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Inside BGM Mode: how a browser vocal remover works</title>
-<meta name="description" content="How BGM Mode removes vocals in the browser: the AI model on WebGPU, streaming STFT, the real-time audio pipeline, the album wall and the security layer. Sixteen diagrams, every number taken from the code.">
+<meta name="description" content="How BGM Mode removes the vocals from any browser tab while it plays: tab capture, the AI model on WebGPU, streaming STFT, the Fast centre-channel remover, the Sound controls and the security layer. Nine diagrams, every number taken from the code.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <!-- SET YOUR DOMAIN: run `node tools/set-domain.mjs https://your-site.example` once after deploying. -->
 <link rel="canonical" href="https://bgm-vocal-remover.vercel.app/guide">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://bgm-vocal-remover.vercel.app/guide">
 <meta property="og:title" content="Inside BGM Mode: how a browser vocal remover works">
-<meta property="og:description" content="The AI model on WebGPU, streaming STFT, the real-time audio pipeline and the security layer, in sixteen diagrams.">
+<meta property="og:description" content="Tab capture, the AI model on WebGPU, streaming STFT, the real-time audio pipeline and the security layer, in nine diagrams.">
 <meta property="og:image" content="https://bgm-vocal-remover.vercel.app/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icons/icon-32.png" sizes="32x32">
@@ -25,9 +25,10 @@
   "@context": "https://schema.org",
   "@type": "TechArticle",
   "headline": "Inside BGM Mode: how a browser vocal remover works",
-  "description": "How an AI vocal remover runs in a browser on WebGPU: streaming STFT, the real-time audio pipeline, frame pacing and the security layer.",
+  "description": "How a live vocal remover for any browser tab works: tab capture, an AI model on WebGPU, streaming STFT, a centre-channel remover, tone controls and the security layer.",
   "author": { "@type": "Person", "name": "Aditya Kumar" },
   "datePublished": "2026-11-18",
+  "dateModified": "2026-12-03",
   "about": ["WebGPU", "ONNX Runtime Web", "Web Audio API", "Digital signal processing", "Progressive web apps"],
   "isAccessibleForFree": true
 }
@@ -250,6 +251,7 @@ footer.end p { max-width: 70ch; }
 @font-face { font-family: Fraunces; font-weight: 100 900; font-display: swap; src: url("fonts/fraunces-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: Figtree; font-weight: 300 900; font-display: swap; src: url("fonts/figtree-latin.woff2") format("woff2"); }
 .guide-back { max-width: 1140px; margin: 0 auto; padding: 18px max(16px, env(safe-area-inset-left, 0px)) 0; font: 500 15px/1 Figtree, system-ui, sans-serif; }
+.guide-back { display: flex; flex-wrap: wrap; gap: 8px 20px; }
 .guide-back a { color: #7a5200; text-decoration: none; }
 .guide-back a:hover { text-decoration: underline; text-underline-offset: 3px; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .guide-back a { color: #e5ae3d; } }
@@ -258,14 +260,14 @@ footer.end p { max-width: 70ch; }
 </style>
 </head>
 <body>
-<p class="guide-back"><a href="./">&#8592; Back to the vocal remover</a></p>
+<nav class="guide-back" aria-label="Site"><a href="./">&#8592; Back to the vocal remover</a><a href="help.html">Help</a><a href="about.html">About</a><a href="privacy.html">Privacy</a></nav>
 <div class="shell">
   <header class="masthead">
     <div class="masthead-text">
       <p class="eyebrow">A guide to the project</p>
       <h1>Inside BGM Mode</h1>
-      <p class="lede">How a web page takes the singer out of a Spotify song: what runs where, which numbers matter, and why each part is built the way it is. Every figure and number comes from the project's code.</p>
-      <p class="meta">Written from the code at commit 2159509 on 18 November 2026. All 125 tests pass.</p>
+      <p class="lede">How a web page takes the singer out of whatever another browser tab is playing, while it plays: what runs where, which numbers matter, and why each part is built the way it is. Every figure and number comes from the project's code.</p>
+      <p class="meta">Last updated 3 December 2026. Checked against this repository's code; all 62 of its tests pass.</p>
     </div>
     <div class="disc" aria-hidden="true"></div>
   </header>
@@ -275,15 +277,10 @@ footer.end p { max-width: 70ch; }
       <h2>Track list</h2>
       <ol>
         <li><a href="#idea">The idea</a></li>
-        <li><a href="#tour">A tour of the website</a></li>
-        <li><a href="#login">Signing in with Spotify</a></li>
-        <li><a href="#instrumentals">Official instrumentals</a></li>
         <li><a href="#live">The live remover</a></li>
         <li><a href="#ai">The AI vocal remover</a></li>
         <li><a href="#fast">The Fast remover</a></li>
         <li><a href="#sound">Shaping the sound</a></li>
-        <li><a href="#wall">The album wall</a></li>
-        <li><a href="#turntable">The turntable</a></li>
         <li><a href="#offline">Offline and error screens</a></li>
         <li><a href="#security">Security</a></li>
         <li><a href="#tests">Tests</a></li>
@@ -296,523 +293,91 @@ footer.end p { max-width: 70ch; }
 
       <section class="track" id="idea">
         <h2><span class="eyebrow">Track 01</span>The idea</h2>
-        <p>BGM Mode plays Spotify songs without the singing, so you can study or work to music and none of the lyrics. It is a web app that also installs as a phone or desktop app (a PWA). It is plain JavaScript with no build step and no npm packages.</p>
-        <p>For each song it takes one of three routes.</p>
+        <p>BGM Mode takes the singing out of whatever another browser tab is playing, while it plays: YouTube, YouTube Music, SoundCloud, Bandcamp, a radio stream, anything that makes sound in a tab. It started as a way to study to music without the lyrics pulling at your attention, and it works just as well for karaoke and for practising an instrument over a song. It is one web page plus a small sound window, in plain JavaScript with no build step and no npm packages. There is no account, and no server that receives audio: everything happens in your own browser.</p>
+        <p>There are two removers, chosen with the <strong>AI / Fast</strong> switch.</p>
         <ul>
-          <li><strong>Official instrumental.</strong> Many songs have an official instrumental on Spotify. BGM Mode searches for it and switches to it at the same second of the song.</li>
-          <li><strong>AI remover.</strong> When there is no official version, a neural network (UVR MDX-Net “Inst HQ 5”) runs on your graphics card and separates the voice from the music while the song plays. The project's README reports the voice dropping to about 2 % of its level (−33 dB) with the music rebuilt at 21.5 dB fidelity.</li>
-          <li><strong>Fast remover.</strong> A lighter method that needs no graphics card. It cancels what sits dead centre in the stereo picture and keeps drum hits. The README reports about −5 dB of voice overall and 10.5 dB fidelity.</li>
+          <li><strong>AI remover.</strong> A neural network (UVR MDX-Net “Inst HQ 5”) runs on your graphics card and separates the voice from the music as the song plays. Measured in the original BGM Mode project, which runs the same remover code, the voice drops to about 2 % of its level (−33 dB) and the music is rebuilt at 21.5 dB fidelity. The cost is a delay of about 1.3 to 1.5 seconds on a recent laptop GPU.</li>
+          <li><strong>Fast remover.</strong> A lighter method that needs no graphics card and adds almost no delay. It cancels what sits dead centre in the stereo picture, protects the bass and keeps drum hits. The same measurements give about −5 dB of voice overall and 10.5 dB fidelity.</li>
         </ul>
-        <p>The same two live removers can clean the sound of any other browser tab, such as YouTube Music, with no Spotify account. That is <strong>Any tab</strong> mode.</p>
+        <p>Whichever runs, the <strong>Sound</strong> panel then shapes what is left: five tone controls, a stereo width control and twelve ready-made styles, with a limiter at the end so no setting can push the sound into distortion.</p>
 
         <figure class="fig" data-n="1">
           <p class="swipe">Swipe to see the whole diagram</p>
           <div class="scroll">
-            <svg viewBox="0 0 760 330" role="img" aria-label="Every song first looks for an official instrumental. If one is found BGM Mode switches to it. If not, or for any music tab, the live remover removes the vocals with AI or the Fast remover.">
-              <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk" d="M0 0 L10 5 L0 10 z"/></marker><marker id="g1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mkg" d="M0 0 L10 5 L0 10 z"/></marker></defs>
-              <rect class="bx" x="10" y="124" width="120" height="60" rx="8"/>
-              <text class="tb" x="70" y="150" text-anchor="middle">A song starts</text>
-              <text class="ts tm" x="70" y="168" text-anchor="middle">in Spotify</text>
-              <path class="ar" d="M130 154 H190" marker-end="url(#a1)"/>
+            <svg viewBox="0 0 760 250" role="img" aria-label="A music tab's sound is shared with the BGM Mode page when you press Start. The page hands it to the engine window, where the AI remover on your GPU or the Fast remover takes out the vocals, the Sound controls shape the rest, and the result plays through your speakers.">
+              <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk" d="M0 0 L10 5 L0 10 z"/></marker></defs>
+              <rect class="bx" x="10" y="96" width="110" height="64" rx="8"/>
+              <text class="tb" x="65" y="122" text-anchor="middle">Music tab</text>
+              <text class="ts tm" x="65" y="140" text-anchor="middle">any site</text>
+              <path class="ar" d="M120 128 H160" marker-end="url(#a1)"/>
+              <text class="ts" x="140" y="118" text-anchor="middle">sound</text>
 
-              <rect class="bx" x="190" y="104" width="170" height="100" rx="8"/>
-              <text class="tb" x="275" y="144" text-anchor="middle">Look for the official</text>
-              <text class="tb" x="275" y="162" text-anchor="middle">instrumental</text>
-              <text class="ts tm" x="275" y="186" text-anchor="middle">Spotify search</text>
+              <rect class="bx hi" x="160" y="96" width="130" height="64" rx="8"/>
+              <text class="tb" x="225" y="122" text-anchor="middle">This page</text>
+              <text class="ts tm" x="225" y="140" text-anchor="middle">Start, pick the tab</text>
+              <path class="ar" d="M290 128 H330" marker-end="url(#a1)"/>
 
-              <path class="ar g" d="M275 104 V58 H424" marker-end="url(#g1)"/>
-              <text class="ts tg" x="350" y="50" text-anchor="middle">found</text>
-              <rect class="bx hi" x="424" y="30" width="190" height="56" rx="8"/>
-              <text class="tb" x="519" y="54" text-anchor="middle">Switch to it</text>
-              <text class="ts tm" x="519" y="72" text-anchor="middle">same second, same playlist</text>
+              <rect class="lane" x="330" y="14" width="290" height="226" rx="14"/>
+              <text class="tb" x="346" y="38">Engine window (engine.html)</text>
+              <rect class="bx hi" x="350" y="58" width="120" height="56" rx="8"/>
+              <text class="tb" x="410" y="82" text-anchor="middle">AI</text>
+              <text class="ts tm" x="410" y="100" text-anchor="middle">your GPU</text>
+              <rect class="bx" x="350" y="160" width="120" height="56" rx="8"/>
+              <text class="tb" x="410" y="184" text-anchor="middle">Fast</text>
+              <text class="ts tm" x="410" y="202" text-anchor="middle">no GPU needed</text>
+              <path class="ar" d="M330 128 H340 V86 H350" marker-end="url(#a1)"/>
+              <path class="ar" d="M330 128 H340 V188 H350" marker-end="url(#a1)"/>
+              <rect class="bx" x="500" y="108" width="104" height="56" rx="8"/>
+              <text class="tb" x="552" y="132" text-anchor="middle">Sound</text>
+              <text class="ts tm" x="552" y="150" text-anchor="middle">tone, width</text>
+              <path class="ar" d="M470 86 H485 V136 H500" marker-end="url(#a1)"/>
+              <path class="ar" d="M470 188 H485 V136 H500" marker-end="url(#a1)"/>
 
-              <path class="ar" d="M275 204 V246 H424" marker-end="url(#a1)"/>
-              <text class="ts" x="350" y="238" text-anchor="middle">none found</text>
-              <rect class="bx" x="424" y="214" width="190" height="72" rx="8"/>
-              <text class="tb" x="519" y="240" text-anchor="middle">Remove the vocals live</text>
-              <text class="ts tm" x="519" y="258" text-anchor="middle">the default fallback</text>
-              <text class="ts tm" x="519" y="274" text-anchor="middle">in the engine window</text>
-
-              <rect class="bx" x="10" y="244" width="150" height="66" rx="8"/>
-              <text class="tb" x="85" y="270" text-anchor="middle">Any music tab</text>
-              <text class="ts tm" x="85" y="288" text-anchor="middle">no Spotify needed</text>
-              <path class="ar" d="M160 277 H424" marker-end="url(#a1)"/>
-              <text class="ts" x="292" y="270" text-anchor="middle">its sound</text>
-
-              <path class="ar" d="M614 236 H632 V218 H650" marker-end="url(#a1)"/>
-              <path class="ar" d="M614 264 H632 V284 H650" marker-end="url(#a1)"/>
-              <rect class="bx" x="650" y="196" width="100" height="44" rx="8"/>
-              <text class="tb" x="700" y="214" text-anchor="middle">AI</text>
-              <text class="ts tm" x="700" y="230" text-anchor="middle">your GPU</text>
-              <rect class="bx" x="650" y="262" width="100" height="44" rx="8"/>
-              <text class="tb" x="700" y="280" text-anchor="middle">Fast</text>
-              <text class="ts tm" x="700" y="296" text-anchor="middle">no GPU needed</text>
+              <path class="ar" d="M604 136 H646" marker-end="url(#a1)"/>
+              <rect class="bx" x="646" y="108" width="104" height="56" rx="8"/>
+              <text class="tb" x="698" y="132" text-anchor="middle">Speakers</text>
+              <text class="ts tm" x="698" y="150" text-anchor="middle">no vocals</text>
             </svg>
           </div>
-          <figcaption>Every song takes the top route when its official instrumental exists. Otherwise the live remover handles it with AI or the Fast remover. Music in any other tab goes straight to the live remover.</figcaption>
+          <figcaption>The whole journey of the sound. The page only asks for the tab and passes your settings; everything that touches the audio runs in the engine window, on your own computer.</figcaption>
         </figure>
 
         <h3>What you need</h3>
         <dl class="glance">
-          <dt>Spotify</dt><dd>Premium, to play songs inside the page. Your own Spotify developer app, whose Client ID you paste into BGM Mode to log in.</dd>
-          <dt>Browser</dt><dd>Chrome, Edge or Brave on a computer for everything. Safari and Firefox work for login, playback and official instrumentals.</dd>
+          <dt>Browser</dt><dd>Chrome, Edge or Brave on a computer. They are the only browsers that can share a tab's sound with a page.</dd>
           <dt>Graphics</dt><dd>A GPU with WebGPU for the AI remover. Without it the AI option is switched off and Fast is used.</dd>
-          <dt>Running it</dt><dd><code>npm start</code> serves it at 127.0.0.1:5173 (Node 18 or newer). The repository also carries a <code>netlify.toml</code> for a static host.</dd>
-          <dt>Packages</dt><dd>None. In the browser it loads ONNX Runtime Web 1.31.1 from jsDelivr and Spotify's player script from Spotify.</dd>
+          <dt>Download</dt><dd>The AI model, 59,074,342 bytes (about 56 MB), once. It is kept in your browser afterwards.</dd>
+          <dt>Account</dt><dd>None. No sign-up, no payment, no upload limit.</dd>
+          <dt>Running it yourself</dt><dd><code>npm start</code> serves it at 127.0.0.1:5173 (Node 18 or newer). The repository also carries <code>vercel.json</code> and <code>netlify.toml</code> for a static host.</dd>
+          <dt>Packages</dt><dd>None. When AI is used, the browser loads ONNX Runtime Web 1.31.1 from jsDelivr.</dd>
         </dl>
 
         <div class="tablewrap">
           <table>
             <caption>What each browser can do</caption>
-            <thead><tr><th>Browser</th><th>Log in, play, official instrumentals</th><th>Live remover (AI, Fast, Any tab, Sound)</th></tr></thead>
+            <thead><tr><th>Browser</th><th>Live remover (AI, Fast, Sound)</th></tr></thead>
             <tbody>
-              <tr><td>Chrome, Edge, Brave, on a computer</td><td>Yes</td><td>Yes</td></tr>
-              <tr><td>Firefox</td><td>Yes</td><td>No: it cannot share a tab's sound</td></tr>
-              <tr><td>Safari</td><td>Yes</td><td>No: it cannot share a tab's sound</td></tr>
-              <tr><td>Phones and tablets</td><td>The player is meant for computers</td><td>No: they cannot share a tab's sound</td></tr>
+              <tr><td>Chrome, Edge, Brave, on a computer</td><td>Yes. AI also needs WebGPU</td></tr>
+              <tr><td>Firefox</td><td>No: it cannot share a tab's sound</td></tr>
+              <tr><td>Safari</td><td>No: it cannot share a tab's sound</td></tr>
+              <tr><td>Phones and tablets</td><td>No: they cannot share a tab's sound</td></tr>
             </tbody>
           </table>
         </div>
+        <p>On a browser that cannot run it, the page says why in plain words in place of the Start button, rather than showing controls that would do nothing.</p>
 
         <div class="note">
-          <b>Why it stays personal</b>
-          <p>Spotify's developer terms do not allow publishing an app that alters their audio. Development Mode also limits an app to its owner plus up to five people the owner adds. YouTube Music offers no way for another site to read or control it, and its terms forbid separating the audio of what its player plays. So BGM Mode connects to it only through links and through Any tab mode.</p>
+          <b>For personal use</b>
+          <p>BGM Mode hears only what a tab is already playing on your own computer, the same sound that would come out of your speakers. It downloads nothing from the music service, stores nothing and records nothing. Some services' terms limit what you may do with what their player plays, so use it for personal listening, practice and study, and respect the rights of the music.</p>
         </div>
       </section>
 
-      <section class="track" id="tour">
-        <h2><span class="eyebrow">Track 02</span>A tour of the website</h2>
-        <p>The project has four pages. <code>index.html</code> is the landing page. <code>app.html</code> is the player. <code>engine.html</code> is the small window the live remover plays through, and <code>404.html</code> is the error page. Visitors open the first two themselves. The third opens on its own when the live remover starts.</p>
 
-        <figure class="fig" data-n="2">
-          <p class="swipe">Swipe to see the whole diagram</p>
-          <div class="scroll">
-            <svg viewBox="0 0 760 372" role="img" aria-label="The landing page's eight sections from top to bottom. The hero buttons and the footer buttons both lead to the player page, and a saved login skips the landing page entirely.">
-              <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk" d="M0 0 L10 5 L0 10 z"/></marker><marker id="g2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mkg" d="M0 0 L10 5 L0 10 z"/></marker></defs>
-              <text class="tb" x="20" y="20">index.html, the landing page</text>
-              <rect class="bx hi" x="20" y="34" width="300" height="34" rx="6"/>
-              <text class="mono tg" x="32" y="55">hero</text><text x="104" y="56">Two buttons and a player</text>
-              <rect class="bx" x="20" y="76" width="300" height="34" rx="6"/>
-              <text class="mono tg" x="32" y="97">#player</text><text x="104" y="98">Every song, no vocals</text>
-              <rect class="bx" x="20" y="118" width="300" height="34" rx="6"/>
-              <text class="mono tg" x="32" y="139">#anytab</text><text x="104" y="140">Any music tab, three steps</text>
-              <rect class="bx" x="20" y="160" width="300" height="34" rx="6"/>
-              <text class="mono tg" x="32" y="181">#sound</text><text x="104" y="182">Shape the sound, 12 styles</text>
-              <rect class="bx" x="20" y="202" width="300" height="34" rx="6"/>
-              <text class="mono tg" x="32" y="223">#how</text><text x="104" y="224">How the vocals come out</text>
-              <rect class="bx" x="20" y="244" width="300" height="34" rx="6"/>
-              <text class="mono tg" x="32" y="265">#ai</text><text x="104" y="266">The AI runs on your GPU</text>
-              <rect class="bx" x="20" y="286" width="300" height="34" rx="6"/>
-              <text class="mono tg" x="32" y="307">#faq</text><text x="104" y="308">Six questions</text>
-              <rect class="bx hi" x="20" y="328" width="300" height="34" rx="6"/>
-              <text class="mono tg" x="32" y="349">#contact</text><text x="104" y="350">Footer and a Made by block</text>
 
-              <rect class="bx dash" x="460" y="20" width="290" height="46" rx="8"/>
-              <text x="605" y="40" text-anchor="middle">Saved login, or back from Spotify:</text>
-              <text x="605" y="57" text-anchor="middle">straight to the player</text>
-              <path class="ar d" d="M605 66 V134" marker-end="url(#a2)"/>
-
-              <rect class="bx hi" x="460" y="134" width="290" height="120" rx="8"/>
-              <text class="tb" x="605" y="160" text-anchor="middle">app.html, the player</text>
-              <text class="ts" x="605" y="182" text-anchor="middle">Login screen, or the player itself</text>
-              <text class="ts" x="605" y="200" text-anchor="middle">Any tab sheet at app.html#tab</text>
-              <text class="ts" x="605" y="218" text-anchor="middle">Sound panel and setup guide</text>
-              <text class="ts" x="605" y="236" text-anchor="middle">Turntable, album wall, search</text>
-
-              <path class="ar" d="M320 51 H380 V160 H460" marker-end="url(#a2)"/>
-              <text class="ts" x="326" y="28">Start BGM Mode</text>
-              <text class="ts" x="326" y="42">Try it on any tab</text>
-              <path class="ar" d="M320 345 H450 V232 H460" marker-end="url(#a2)"/>
-              <text class="ts" x="326" y="338">Start BGM Mode</text>
-
-              <text class="ts tm" x="460" y="296">Behind every section: the album wall,</text>
-              <text class="ts tm" x="460" y="312">fixed in place. Covers lift on hover.</text>
-            </svg>
-          </div>
-          <figcaption>The landing page runs top to bottom in eight sections. Its two button pairs both open the player, and anyone with a saved login skips the landing page.</figcaption>
-        </figure>
-
-        <h3>The landing page, section by section</h3>
-        <div class="tablewrap">
-          <table>
-            <caption>index.html</caption>
-            <thead><tr><th>Section</th><th>Heading</th><th>What is in it</th></tr></thead>
-            <tbody>
-              <tr><td>Hero</td><td>Play any Spotify song without its vocals</td><td>Two buttons, “Start BGM Mode” and “Try it on any tab” (tagged “No account”), and a drawn player window.</td></tr>
-              <tr><td>#player</td><td>Every song you play, without its vocals</td><td>A link to the #how section, “See how it decides”.</td></tr>
-              <tr><td>#anytab</td><td>Take the vocals out of any music tab</td><td>Three steps, then “Try it on any tab”.</td></tr>
-              <tr><td>#sound</td><td>Shape the sound: bass, treble and more</td><td>Twelve style chips and a preview of the Sound panel that steps through six styles every 2.8 seconds while it is on screen.</td></tr>
-              <tr><td>#how</td><td>How BGM Mode takes the vocals out</td><td>Three chapters that stay pinned as you scroll: official instrumental, AI, any tab.</td></tr>
-              <tr><td>#ai</td><td>The AI vocal remover runs on your graphics card</td><td>A dark band: voice left about 2 % (−33 dB), music kept at 21.5 dB against 10.5 in Fast, model 56 MB, downloaded once and checked.</td></tr>
-              <tr><td>#faq</td><td>Questions</td><td>Six questions: Premium, bass and treble, browsers, whether it records your music, why it needs a Client ID, and friends (up to five). Phones show the first four.</td></tr>
-              <tr><td>#contact</td><td>Hear your playlists without the vocals</td><td>Both buttons again, four link columns (Product, Start, Help, Works with) and the Made by block with Instagram and LinkedIn links.</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p>On a phone (639 pixels wide or less) a bar with “Start BGM Mode” slides in at the bottom once the hero's own button has scrolled out of sight.</p>
-
-        <h3>The wall behind the page</h3>
-        <p>The landing page sits on the player's album wall: one canvas fixed behind everything, under a cream wash. It shows the covers saved from your own listening (<code>bgm.covers</code> in local storage, secure addresses only) and, until there are some, 24 record sleeves drawn by the page. Covers lift when the mouse passes over them. A click does nothing here, because only the player tells the wall what to do with a click. Section 9 explains the wall.</p>
-
-        <h3>How a returning visitor skips ahead</h3>
-        <p>A small script in the page head sends anyone with a saved login, or anyone coming back from Spotify's login screen, straight to <code>app.html</code> with the address's query kept. The landing script does the same when a Client ID is saved and automatic sign-in is still allowed.</p>
-
-        <h3>The opening</h3>
-        <p>The landing page opens with a record dropping onto the hero's player. The word “vocals” in the headline starts solid and drains to an outline, as if taken out of the song. The opening is skipped under reduced motion, in headless Chrome, and when the address carries a <code>#hash</code>. On a phone, or when the hero is already scrolled past, there is no record and the words simply rise.</p>
-
-        <figure class="fig" data-n="3">
-          <p class="swipe">Swipe to see the whole diagram</p>
-          <div class="scroll">
-            <svg viewBox="0 0 760 376" role="img" aria-label="A timeline of the opening in milliseconds. The record falls for 760 milliseconds and touches the deck. At the touch a ring grows, the window jolts, the wall starts spinning and the headline rises. The badge pops in at 1080 milliseconds and the word vocals drains to an outline from 2260 milliseconds.">
-              <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk" d="M0 0 L10 5 L0 10 z"/></marker><marker id="g3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mkg" d="M0 0 L10 5 L0 10 z"/></marker></defs>
-              <text class="ts tm" x="12" y="36">milliseconds</text>
-              <g class="ts tm" text-anchor="middle">
-                <text x="150" y="36">0</text><text x="240.6" y="36">500</text><text x="331.3" y="36">1000</text><text x="421.9" y="36">1500</text><text x="512.5" y="36">2000</text><text x="603.1" y="36">2500</text><text x="693.8" y="36">3000</text>
-              </g>
-              <g class="faint">
-                <path d="M150 44 V322"/><path d="M240.6 44 V322"/><path d="M331.3 44 V322"/><path d="M421.9 44 V322"/><path d="M512.5 44 V322"/><path d="M603.1 44 V322"/><path d="M693.8 44 V322"/>
-              </g>
-              <path class="mark" d="M287.8 44 V322"/>
-              <text class="ts tg" x="294" y="20">the touch, 760 ms</text>
-
-              <text x="12" y="74">Record drops</text>
-              <rect class="bar" x="150" y="58" width="137.8" height="22" rx="3"/>
-              <text class="ts dark" x="218.9" y="73" text-anchor="middle">falls, 760 ms</text>
-              <rect class="bar2" x="287.8" y="58" width="47.1" height="22" rx="3"/>
-              <text class="ts tm" x="342" y="73">settles, 260 ms</text>
-
-              <text x="12" y="114">Gold ring</text>
-              <rect class="bar" x="287.8" y="98" width="199.4" height="22" rx="3"/>
-              <text class="ts dark" x="387.5" y="113" text-anchor="middle">grows to 3.6 times, 1.1 s</text>
-
-              <text x="12" y="154">Window jolt</text>
-              <rect class="bar" x="287.8" y="138" width="83.4" height="22" rx="3"/>
-              <text class="ts tm" x="377" y="153">5 px down and back, 0.46 s</text>
-
-              <text x="12" y="194">Album wall</text>
-              <rect class="barm" x="150" y="178" width="137.8" height="22" rx="3"/>
-              <text class="ts" x="218.9" y="193" text-anchor="middle">paused</text>
-              <rect class="bar3" x="287.8" y="178" width="442.2" height="22" rx="3"/>
-              <text class="ts dark" x="294" y="193">spins up from still (0.5 s), then keeps going</text>
-
-              <text x="12" y="234">Headline words</text>
-              <rect class="barx" x="287.8" y="218" width="112" height="22" rx="3"/>
-              <text class="ts" x="343.8" y="233" text-anchor="middle">rise in</text>
-              <text class="ts tm" x="406" y="233">the page's motion script runs its entrance</text>
-
-              <text x="12" y="274">Status badge</text>
-              <rect class="bar2" x="345.8" y="258" width="94.2" height="22" rx="3"/>
-              <text class="ts tm" x="446" y="273">pops in after 0.32 s, takes 0.52 s</text>
-
-              <text x="12" y="314">“vocals” hollows</text>
-              <text class="ts tm" x="553" y="313" text-anchor="end">1.5 s after the touch</text>
-              <rect class="bar4" x="559.7" y="298" width="163.1" height="22" rx="3"/>
-              <text class="ts dark" x="641.2" y="313" text-anchor="middle">drains to an outline</text>
-
-              <text class="ts tm" x="12" y="348">The opening is skipped under reduced motion, in headless Chrome, and when the address has a #hash.</text>
-              <text class="ts tm" x="12" y="364">A 2.5 s timer releases the hero if the opening never starts. The class m-enter-done is added at 1.6 s.</text>
-            </svg>
-          </div>
-          <figcaption>The record touches the deck at 760 ms. That moment starts the ring, the jolt, the wall and the headline, so one event drives everything. The dashed bar has no fixed length because the page's motion script owns it.</figcaption>
-        </figure>
-
-        <p>The record starts large and close to the viewer, falls onto the deck, touches at 760 ms, and settles over another 260 ms. The wall is paused until the touch, then spins up from still like a platter coming up to speed. A gold ring grows outward from the record to 3.6 times its size over 1.1 seconds while the whole window jolts down 5 pixels and back over 0.46 seconds. The hero's headline entrance and the badge follow the touch. The word “vocals” turns hollow 1.5 seconds later and takes 0.9 seconds to do it.</p>
-
-        <h3>The player page</h3>
-        <p><code>app.html</code> shows one of two views. With no saved login it shows the login screen, which reads “Set up once”, or “Welcome back” with the last four characters of your saved Client ID. With a login it shows the player: a search box, the now-playing desk with its turntable, the album wall behind, and the live-remover controls. The live controls show in both views, so Any tab mode works without logging in.</p>
-        <p>The setup guide is a four-step walk through creating a Spotify developer app and copying its Client ID, drawn as four tracks on a record (“Track 2 of 4”). Arrow keys move between steps and a click on the backdrop closes it. A Client ID is accepted only when it is 32 hexadecimal characters, and the guide's login button stays disabled until it is.</p>
-        <p>Search waits 350 ms after the last key, needs at least two characters, and asks Spotify for 10 results. The status badge on the desk is one of four:</p>
-        <div class="tablewrap">
-          <table>
-            <caption>The badge on the desk</caption>
-            <thead><tr><th>Badge</th><th>Shown when</th></tr></thead>
-            <tbody>
-              <tr><td>Official instrumental</td><td>the song playing is an official instrumental</td></tr>
-              <tr><td>Vocals removed by AI</td><td>the live remover runs on this tab, vocals are wanted gone, playback is local, and the AI remover is the one running</td></tr>
-              <tr><td>Vocals reduced (fast mode)</td><td>the same, with the Fast remover and a stereo recording</td></tr>
-              <tr><td>Original, with vocals</td><td>anything else</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p>Beside the badge, the desk says what BGM Mode found. When an official instrumental exists it offers “Play the instrumental”. When none exists it offers a YouTube Music link, a search for the title, the artists and the word “instrumental”. For a podcast episode it says BGM Mode leaves it as it is.</p>
-        <p>The live-remover line under the controls is one sentence chosen in a fixed order: why the live remover cannot run here (phone, Firefox, Safari, anything else), a blocked pop-up, idle, playing elsewhere, an instrumental playing, the AI loading, running or failing, the model still pending, a mono recording, and the Fast remover running.</p>
-        <div class="tablewrap">
-          <table>
-            <caption>Settings and their defaults (local storage key bgm.settings)</caption>
-            <thead><tr><th>Setting</th><th>Default</th></tr></thead>
-            <tbody>
-              <tr><td>Client ID</td><td>empty</td></tr>
-              <tr><td>Switch to instrumentals automatically</td><td>on</td></tr>
-              <tr><td>When there is no instrumental</td><td>live remover (the others: skip the song, play the original)</td></tr>
-              <tr><td>Live remover quality</td><td>AI</td></tr>
-              <tr><td>Vocal removal strength</td><td>100 %</td></tr>
-              <tr><td>Volume</td><td>80</td></tr>
-              <tr><td>Sound</td><td>Flat: five tone controls at 0 and Space at 100 %</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section class="track" id="login">
-        <h2><span class="eyebrow">Track 03</span>Signing in with Spotify</h2>
-        <p>BGM Mode logs in with the Authorization Code flow with PKCE. A page that runs in a browser cannot keep a secret, so PKCE replaces the client secret with a one-time proof that only this page knows. There is no client secret anywhere in the project.</p>
-
-        <figure class="fig" data-n="4">
-          <p class="swipe">Swipe to see the whole diagram</p>
-          <div class="scroll">
-            <svg viewBox="0 0 760 512" role="img" aria-label="The login in nine steps between the BGM Mode page, accounts.spotify.com and api.spotify.com. The page makes a verifier and a state, sends the hashed challenge to Spotify, gets a code back, swaps the code and verifier for tokens, saves them and calls the API with the access token.">
-              <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk" d="M0 0 L10 5 L0 10 z"/></marker><marker id="g4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mkg" d="M0 0 L10 5 L0 10 z"/></marker></defs>
-              <rect class="bx hi" x="30" y="10" width="180" height="36" rx="8"/>
-              <text class="tb" x="120" y="33" text-anchor="middle">BGM Mode page</text>
-              <rect class="bx" x="330" y="10" width="180" height="36" rx="8"/>
-              <text class="tb" x="420" y="33" text-anchor="middle">accounts.spotify.com</text>
-              <rect class="bx" x="590" y="10" width="140" height="36" rx="8"/>
-              <text class="tb" x="660" y="33" text-anchor="middle">api.spotify.com</text>
-              <path class="life" d="M120 46 V500"/><path class="life" d="M420 46 V500"/><path class="life" d="M660 46 V500"/>
-
-              <rect class="bx" x="24" y="62" width="204" height="46" rx="6"/>
-              <text x="126" y="82" text-anchor="middle">1  make a verifier + state</text>
-              <text class="ts tm" x="126" y="98" text-anchor="middle">SHA-256 of the verifier is the challenge</text>
-
-              <path class="ar" d="M120 146 H420" marker-end="url(#a4)"/>
-              <text class="ts" x="270" y="138" text-anchor="middle">2  /authorize + challenge, state, scopes</text>
-
-              <rect class="bx" x="330" y="168" width="180" height="44" rx="6"/>
-              <text x="420" y="187" text-anchor="middle">3  you approve</text>
-              <text class="ts tm" x="420" y="203" text-anchor="middle">may be skipped next time</text>
-
-              <path class="ar" d="M420 250 H120" marker-end="url(#a4)"/>
-              <text class="ts" x="270" y="242" text-anchor="middle">4  back to the page with ?code and state</text>
-
-              <rect class="bx" x="24" y="272" width="204" height="44" rx="6"/>
-              <text x="126" y="291" text-anchor="middle">5  the state must match</text>
-              <text class="ts tm" x="126" y="307" text-anchor="middle">the one saved in step 1</text>
-
-              <path class="ar" d="M120 350 H420" marker-end="url(#a4)"/>
-              <text class="ts" x="270" y="342" text-anchor="middle">6  /api/token: code + verifier</text>
-
-              <path class="ar" d="M420 394 H120" marker-end="url(#a4)"/>
-              <text class="ts" x="270" y="386" text-anchor="middle">7  access token + refresh token</text>
-
-              <rect class="bx" x="24" y="412" width="204" height="44" rx="6"/>
-              <text x="126" y="431" text-anchor="middle">8  keep the tokens</text>
-              <text class="ts tm" x="126" y="447" text-anchor="middle">local storage, key bgm.auth</text>
-
-              <path class="ar g" d="M120 484 H660" marker-end="url(#g4)"/>
-              <text class="ts tg" x="390" y="476" text-anchor="middle">9  API calls with the access token</text>
-            </svg>
-          </div>
-          <figcaption>The proof never leaves the page until step 6, and Spotify checks it against the hash it saw in step 2. An attacker who steals the code in step 4 cannot use it without the verifier.</figcaption>
-        </figure>
-
-        <h3>The steps</h3>
-        <ol class="steps">
-          <li>The page makes a <strong>verifier</strong> of 64 random characters and a <strong>state</strong> of 16, picked from letters, digits and <code>-._~</code> using the browser's secure random numbers. It saves both, with the Client ID, in session storage under <code>bgm.login</code>.</li>
-          <li>It sends you to Spotify's authorize page with the Client ID, the redirect address, the requested scopes, the state, and the <strong>challenge</strong>: the SHA-256 hash of the verifier, written in base64url without padding (method S256).</li>
-          <li>You approve. Spotify may skip this for a returning user.</li>
-          <li>Spotify sends the browser back with <code>?code</code> and <code>state</code> in the address.</li>
-          <li>The page removes the query from the address and checks that the state equals the saved one. A missing or different state shows “That Spotify login expired” and asks you to try again. Cancelling at Spotify shows “Spotify login was cancelled.” Any other error shows “Spotify login failed” with Spotify's reason.</li>
-          <li>It posts the code and the verifier to Spotify's token address.</li>
-          <li>Spotify answers with an access token, a refresh token and a lifetime.</li>
-          <li>The page stores them in local storage as <code>bgm.auth</code>, and clears the “signed out” flag. “Logged in” simply means a refresh token is present.</li>
-          <li>Every API call carries the access token.</li>
-        </ol>
-        <p>The <strong>redirect address</strong> is the app's own folder: the page's origin and path cut after the last slash, the same from either page. It must be registered in the Spotify dashboard exactly.</p>
-
-        <div class="tablewrap">
-          <table>
-            <caption>Scopes it asks for</caption>
-            <thead><tr><th>Scope</th><th>Why</th></tr></thead>
-            <tbody>
-              <tr><td>streaming</td><td>Lets the Web Playback SDK turn the page into a Spotify Connect speaker named “BGM Mode”.</td></tr>
-              <tr><td>user-read-email, user-read-private</td><td>Required along with streaming.</td></tr>
-              <tr><td>user-read-playback-state, user-modify-playback-state, user-read-currently-playing</td><td>See what plays and on which device, and queue, skip, seek and switch songs.</td></tr>
-              <tr><td>user-read-recently-played, user-top-read</td><td>The covers for the album wall.</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <h3>Keeping the login alive</h3>
-        <ul>
-          <li>The access token is reused until 60 seconds before it expires. Only one refresh runs at a time per window, and if Spotify sends no new refresh token the old one is kept.</li>
-          <li>If a refresh fails but another open window has saved a newer refresh token, this window uses that one (and its access token, if more than 60 seconds remain). Spotify can rotate refresh tokens, and two windows would otherwise race each other into a logout. When the failure is a 400 or 401 and no newer token exists, the saved login is deleted.</li>
-          <li><strong>Automatic sign-in</strong> runs on load when you are logged out, a Client ID is saved, you did not log out on purpose (<code>bgm.signedOut</code>, kept in local storage), and this tab has not already tried (<code>bgm.autoSignIn</code>, kept in session storage, so a failure cannot loop).</li>
-          <li><strong>Log out</strong> stops the live remover, disconnects the player, deletes <code>bgm.auth</code> and sets <code>bgm.signedOut</code>. Your Client ID and saved covers stay. Nothing is revoked at Spotify.</li>
-        </ul>
-
-        <h3>Talking to Spotify's API</h3>
-        <p>Every call goes through one small wrapper for <code>https://api.spotify.com/v1</code>. With no token it fails with a “not connected” 401, which the page shows as the login screen. A 401 triggers one forced refresh and one retry. A 429 with a <code>Retry-After</code> of 5 seconds or less waits that long (a missing, zero or invalid value counts as 1 second); a longer one fails at once. A 5xx waits 600 ms. A call makes at most three tries in all, and the refresh after a 401 uses up one of the retries. An empty or non-JSON reply becomes null.</p>
-
-        <h3>The in-app player</h3>
-        <p>The page loads Spotify's player script once from <code>sdk.scdn.co</code> and registers a device called “BGM Mode” at your saved volume (80 by default). Its errors become plain sentences:</p>
-        <div class="tablewrap">
-          <table>
-            <caption>What each player error says</caption>
-            <thead><tr><th>Error</th><th>Message</th></tr></thead>
-            <tbody>
-              <tr><td>initialization</td><td>This browser can't play Spotify here. Use Chrome, Edge, Firefox or Safari on a computer, with protected content (DRM) allowed.</td></tr>
-              <tr><td>authentication</td><td>Spotify rejected the login for playback. Log out and log in again.</td></tr>
-              <tr><td>account</td><td>Playing music inside BGM Mode needs Spotify Premium.</td></tr>
-              <tr><td>playback</td><td>Spotify couldn't play that track.</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p>Safari and phones only allow audio that starts from a click. So the page also listens for every click and tells the player to “activate” its audio element, which lets a song started a moment later play.</p>
-      </section>
-
-      <section class="track" id="instrumentals">
-        <h2><span class="eyebrow">Track 04</span>Official instrumentals</h2>
-        <p>The cheapest way to remove a voice is to not need to: play the version the artist already made without one. Two files do this work. <code>matcher.js</code> decides what counts as an instrumental and which candidate is best. <code>bgm.js</code> decides when to search and how to switch.</p>
-
-        <h3>Telling an instrumental from a song</h3>
-        <p>A Spotify title often carries <em>tags</em>: text inside brackets <code>( [ {</code> or the Japanese brackets <code>【 「 『</code>, text after a spaced dash, or a trailing word such as “instrumental” or “karaoke version”. A track counts as an instrumental when one of its tags matches a marker, when its title has an Asian-language marker, or when its album name has either. Everything is compared after the text is normalised.</p>
-        <ul class="chips mono-chips">
-          <li>instrumental</li><li>instrumentals</li><li>inst</li><li>instr</li><li>off vocal</li><li>offvocal</li><li>karaoke</li><li>backing track</li><li>minus one</li><li>music only</li><li>without vocal</li><li>without vocals</li><li>no vocal</li><li>no vocals</li><li>オフボーカル</li><li>インストゥルメンタル</li><li>インスト</li><li>カラオケ</li><li>伴奏</li><li>반주</li>
-        </ul>
-
-        <h3>Finding the best one</h3>
-        <p>BGM Mode searches Spotify with up to three queries and stops at the first one whose pooled results contain a match. The first names the title, the first artist and the word instrumental. The second drops the artist, which finds songs whose instrumental is credited to the composer. The third uses “inst” instead, which is how many K-pop releases are named. Each query asks for 10 results, the most Spotify's Development Mode allows since February 2026, in your own market. The search runs for every new song, whether switching is automatic or you pressed the button, and the answer, including “none”, is remembered for the session.</p>
-
-        <figure class="fig" data-n="5">
-          <p class="swipe">Swipe to see the whole diagram</p>
-          <div class="scroll">
-            <svg viewBox="0 0 760 328" role="img" aria-label="The song's title, first artist and length go into up to three searches. The results are filtered by seven rejection rules, the survivors are scored, and the highest score is switched to. With no match, the fallback setting decides.">
-              <defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk" d="M0 0 L10 5 L0 10 z"/></marker><marker id="g5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mkg" d="M0 0 L10 5 L0 10 z"/></marker></defs>
-              <rect class="bx" x="10" y="90" width="100" height="100" rx="8"/>
-              <text class="tb" x="60" y="116" text-anchor="middle">The song</text>
-              <text class="ts tm" x="60" y="136" text-anchor="middle">title</text>
-              <text class="ts tm" x="60" y="152" text-anchor="middle">first artist</text>
-              <text class="ts tm" x="60" y="168" text-anchor="middle">length</text>
-              <path class="ar" d="M110 140 H130" marker-end="url(#a5)"/>
-
-              <rect class="bx" x="130" y="40" width="240" height="200" rx="8"/>
-              <text class="tb" x="146" y="64">Search, up to three tries</text>
-              <text class="ts tm" x="146" y="86">stops at the first match</text>
-              <text class="ts" x="146" y="116">1  title, artist, “instrumental”</text>
-              <text class="ts" x="146" y="138">2  title, “instrumental”</text>
-              <text class="ts" x="146" y="160">3  title, “inst”</text>
-              <text class="ts tm" x="146" y="190">10 results each, pooled</text>
-              <text class="ts tm" x="146" y="208">searched in your market</text>
-              <path class="ar" d="M370 140 H390" marker-end="url(#a5)"/>
-
-              <rect class="bx" x="390" y="40" width="150" height="200" rx="8"/>
-              <text class="tb" x="404" y="64">Throw out</text>
-              <text class="ts" x="404" y="90">not playable here</text>
-              <text class="ts" x="404" y="110">a different song</text>
-              <text class="ts" x="404" y="130">no instrumental tag</text>
-              <text class="ts" x="404" y="150">a cappella only</text>
-              <text class="ts" x="404" y="170">remix, live, piano…</text>
-              <text class="ts" x="404" y="190">no shared artist</text>
-              <text class="ts" x="404" y="210">length too different</text>
-              <path class="ar" d="M540 140 H560" marker-end="url(#a5)"/>
-
-              <rect class="bx hi" x="560" y="40" width="190" height="200" rx="8"/>
-              <text class="tb" x="576" y="64">Score what is left</text>
-              <text class="ts" x="576" y="90">start at 100</text>
-              <text class="ts" x="576" y="110">−4 for each second off</text>
-              <text class="ts" x="576" y="130">+10 same first artist</text>
-              <text class="ts" x="576" y="150">+10 marker in the title</text>
-              <text class="ts" x="576" y="170">+5 inst or off-vocal tag</text>
-              <text class="ts" x="576" y="190">+10 same album</text>
-              <text class="ts tm" x="576" y="216">highest score wins</text>
-
-              <path class="ar d" d="M250 240 V268" marker-end="url(#a5)"/>
-              <text class="ts tm" x="258" y="258">no match</text>
-              <rect class="bx dash" x="130" y="268" width="410" height="48" rx="8"/>
-              <text x="335" y="288" text-anchor="middle">Nothing left: your fallback setting decides</text>
-              <text class="ts tm" x="335" y="305" text-anchor="middle">live remover (the default), skip, or play the original</text>
-
-              <path class="ar g" d="M655 240 V268" marker-end="url(#g5)"/>
-              <rect class="bx hi" x="560" y="268" width="190" height="48" rx="8"/>
-              <text class="tb" x="655" y="288" text-anchor="middle">Switch to the best</text>
-              <text class="ts tm" x="655" y="305" text-anchor="middle">on a tie the first one wins</text>
-            </svg>
-          </div>
-          <figcaption>A candidate must pass every rejection rule before it is scored. The score only ranks the survivors, so a perfect length cannot rescue a different song.</figcaption>
-        </figure>
-
-        <p>A candidate is thrown out when any of these is true:</p>
-        <ul>
-          <li>it has no address or name, or it is the very track that is playing;</li>
-          <li>Spotify marks it as not playable in your market;</li>
-          <li>its core title (the title with its tags removed) differs from the song's;</li>
-          <li>neither its title nor its album name carries an instrumental marker;</li>
-          <li>its tags say a cappella or vocals only;</li>
-          <li>its tags contain an arrangement word that the original song does not (list below);</li>
-          <li>it shares no artist with the song;</li>
-          <li>its length differs from the song's by more than 8 seconds or 5 %, whichever is larger.</li>
-        </ul>
-        <p>The arrangement words stop BGM Mode swapping a song for a different piece of music that happens to say “instrumental”. Only the tags are checked, and a word the original song also carries does not count against the candidate. Karaoke is accepted, not excluded.</p>
-        <ul class="chips mono-chips">
-          <li>remix</li><li>rmx</li><li>live</li><li>acoustic</li><li>unplugged</li><li>piano</li><li>guitar</li><li>flute</li><li>violin</li><li>cello</li><li>sitar</li><li>sax</li><li>saxophone</li><li>harp</li><li>ukulele</li><li>orchestral</li><li>symphonic</li><li>strings</li><li>lofi</li><li>lo fi</li><li>slowed</li><li>reverb</li><li>sped up</li><li>speed up</li><li>nightcore</li><li>8d</li><li>cover</li><li>tribute</li><li>reprise</li><li>demo</li><li>lullaby</li><li>music box</li><li>8 bit</li><li>chiptune</li><li>club mix</li><li>extended</li>
-        </ul>
-
-        <h3>Switching without losing your place</h3>
-        <p>Before anything else the swap stamps the song with the current time, so the same song is not switched again for five minutes when switching is automatic. The button ignores that limit. Then it asks Spotify what is playing. With no active device it stops with an error. If the song has already changed it stops quietly, or, if you pressed the button, says “The song changed, try again.”</p>
-
-        <figure class="fig" data-n="6">
-          <p class="swipe">Swipe to see the whole diagram</p>
-          <div class="scroll">
-            <svg viewBox="0 0 760 300" role="img" aria-label="After reading what plays, a song inside a playlist or album is queued, the queue is checked for songs you queued by hand, then it skips to the instrumental and seeks to the same second. A single track is simply played at the same second.">
-              <defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk" d="M0 0 L10 5 L0 10 z"/></marker><marker id="g6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mkg" d="M0 0 L10 5 L0 10 z"/></marker></defs>
-              <rect class="bx" x="10" y="110" width="130" height="80" rx="8"/>
-              <text class="tb" x="75" y="134" text-anchor="middle">Read /me/player</text>
-              <text class="ts tm" x="75" y="154" text-anchor="middle">no device: error</text>
-              <text class="ts tm" x="75" y="170" text-anchor="middle">song changed: stop</text>
-
-              <text class="ts tm" x="190" y="22">in a playlist or album</text>
-              <path class="ar" d="M140 138 H165 V60 H190" marker-end="url(#a6)"/>
-              <rect class="bx" x="190" y="32" width="110" height="56" rx="8"/>
-              <text class="tb" x="245" y="56" text-anchor="middle">Queue it</text>
-              <text class="ts tm" x="245" y="74" text-anchor="middle">POST queue</text>
-              <path class="ar" d="M300 60 H330" marker-end="url(#a6)"/>
-              <rect class="bx" x="330" y="32" width="150" height="56" rx="8"/>
-              <text class="tb" x="405" y="56" text-anchor="middle">Check the queue</text>
-              <text class="ts tm" x="405" y="74" text-anchor="middle">5 looks, 300 ms apart</text>
-              <path class="ar" d="M480 60 H510" marker-end="url(#a6)"/>
-              <rect class="bx" x="510" y="32" width="90" height="56" rx="8"/>
-              <text class="tb" x="555" y="56" text-anchor="middle">Skip to it</text>
-              <text class="ts tm" x="555" y="74" text-anchor="middle">POST next</text>
-              <path class="ar" d="M600 60 H630" marker-end="url(#a6)"/>
-              <rect class="bx hi" x="630" y="32" width="120" height="56" rx="8"/>
-              <text class="tb" x="690" y="52" text-anchor="middle">Seek</text>
-              <text class="ts tm" x="690" y="68" text-anchor="middle">to the same second</text>
-              <text class="ts tm" x="690" y="82" text-anchor="middle">if past 3 s</text>
-
-              <path class="ar d" d="M405 88 V112" marker-end="url(#a6)"/>
-              <text class="ts tg" x="413" y="105">songs ahead</text>
-              <rect class="bx dash" x="330" y="112" width="150" height="56" rx="8"/>
-              <text class="ts" x="405" y="130" text-anchor="middle">tell you it plays after</text>
-              <text class="ts" x="405" y="146" text-anchor="middle">your own queued songs</text>
-              <text class="ts tm" x="405" y="162" text-anchor="middle">no skip</text>
-
-              <text class="ts tm" x="190" y="216">playing a single track</text>
-              <path class="ar" d="M140 162 H165 V252 H190" marker-end="url(#a6)"/>
-              <rect class="bx hi" x="190" y="224" width="290" height="56" rx="8"/>
-              <text class="tb" x="335" y="248" text-anchor="middle">Play the instrumental</text>
-              <text class="ts tm" x="335" y="266" text-anchor="middle">PUT play: its address and the same position</text>
-            </svg>
-          </div>
-          <figcaption>Queueing first keeps the playlist or album going after the instrumental. The queue check exists because songs you added to the queue by hand come first, and skipping over them would be rude.</figcaption>
-        </figure>
-
-        <p>The song's position is its last known progress plus the time that has passed since it was read, if it is playing. Inside a playlist or album, BGM Mode queues the instrumental, then looks at the queue up to five times, 300 ms apart, to count songs queued by hand that sit ahead of it. If there are some it leaves the queue alone and says the instrumental will play after them. Otherwise it skips to the next song, which is now the instrumental. If more than 3 seconds had gone by, it confirms the instrumental is the one playing (up to eight checks, 250 ms apart) and seeks to the same second. A single track with no playlist is simply played again from the same position.</p>
-
-        <h3>When there is no instrumental</h3>
-        <ul>
-          <li><strong>Live remover</strong> (the default). Nothing happens until you press Start, because the browser needs your click to share a tab. Leaving this setting stops the remover.</li>
-          <li><strong>Skip the song.</strong> BGM Mode skips ahead, up to 8 songs in a row. The ninth plays, with a notice that no instrumentals turned up in the last eight songs.</li>
-          <li><strong>Play the original.</strong> Nothing is done.</li>
-        </ul>
-        <p>Podcast episodes are never searched. The remover rests and the desk says BGM Mode leaves them as they are.</p>
-
-        <h3>Songs playing on another device</h3>
-        <p>The in-app player reports its own changes at once. For a song playing on your phone or the Spotify desktop app, BGM Mode asks Spotify what plays: every 5 seconds, or every 15 seconds while the in-app player is playing, when it only checks in case playback moved without word. It also asks at start-up, the moment the tab becomes visible again, and 800 ms after a command it sent itself. The question asks for songs and episodes. An answer for its own device is ignored, because the player already knows. Otherwise the song is treated like a local one, including looking for its instrumental and switching it on that device. Its position is advanced every 500 ms between answers.</p>
-      </section>
 
       <section class="track" id="live">
-        <h2><span class="eyebrow">Track 05</span>The live remover</h2>
-        <p>When there is no official instrumental, or when you point BGM Mode at any other tab, a live remover takes over. It has three parts: a controller on the page (<code>live-remover.js</code>), the engine window (<code>engine.html</code> and <code>engine.js</code>), and two removers that live inside the engine.</p>
+        <h2><span class="eyebrow">Track 02</span>The live remover</h2>
+        <p>When you press Start and pick a tab, the live remover takes over. It has three parts: a controller on the page (<code>live-remover.js</code>), the engine window (<code>engine.html</code> and <code>engine.js</code>), and two removers that live inside the engine.</p>
 
         <figure class="fig" data-n="7">
           <p class="swipe">Swipe to see the whole diagram</p>
@@ -826,7 +391,7 @@ footer.end p { max-width: 70ch; }
 
               <rect class="bx hi" x="10" y="64" width="120" height="110" rx="8"/>
               <text class="tb" x="70" y="88" text-anchor="middle">BGM Mode page</text>
-              <text class="ts tm" x="70" y="104" text-anchor="middle">app.html</text>
+              <text class="ts tm" x="70" y="104" text-anchor="middle">index.html</text>
               <text class="ts" x="70" y="128" text-anchor="middle">asks for the tab</text>
               <text class="ts" x="70" y="144" text-anchor="middle">moves the sliders</text>
               <text class="ts" x="70" y="160" text-anchor="middle">shows the status</text>
@@ -903,21 +468,20 @@ footer.end p { max-width: 70ch; }
         <div class="tablewrap">
           <table>
             <caption>The options passed to getDisplayMedia</caption>
-            <thead><tr><th>Option</th><th>This page's tab</th><th>Another tab</th></tr></thead>
+            <thead><tr><th>Option</th><th>Value</th><th>Why</th></tr></thead>
             <tbody>
-              <tr><td>video</td><td colspan="2">asks for a browser tab, at most 1 frame a second</td></tr>
-              <tr><td>audio: suppressLocalAudioPlayback</td><td colspan="2">true, so the shared tab is muted for you and you hear only the engine's output</td></tr>
-              <tr><td>audio: echo cancellation, noise suppression, automatic gain</td><td colspan="2">all off, so the music reaches the remover untouched</td></tr>
-              <tr><td>preferCurrentTab</td><td>true</td><td>false</td></tr>
-              <tr><td>selfBrowserSurface</td><td>include</td><td>exclude</td></tr>
-              <tr><td>surfaceSwitching</td><td>exclude</td><td>include</td></tr>
-              <tr><td>systemAudio, monitorTypeSurfaces</td><td colspan="2">exclude</td></tr>
+              <tr><td>video</td><td>a browser tab, at most 1 frame a second</td><td>the picture is not used; its label names the tab</td></tr>
+              <tr><td>audio: suppressLocalAudioPlayback</td><td>true</td><td>the shared tab is muted for you, so you hear only the engine's output</td></tr>
+              <tr><td>audio: echo cancellation, noise suppression, automatic gain</td><td>all off</td><td>the music reaches the remover untouched, not treated like a voice call</td></tr>
+              <tr><td>preferCurrentTab, selfBrowserSurface</td><td>false, exclude</td><td>this page plays no music, so it is not offered</td></tr>
+              <tr><td>surfaceSwitching</td><td>include</td><td>you can switch the share to another tab while it runs</td></tr>
+              <tr><td>systemAudio, monitorTypeSurfaces</td><td>exclude</td><td>only a tab, never the whole computer's sound or a screen</td></tr>
             </tbody>
           </table>
         </div>
 
-        <h3>Two sources, two modes</h3>
-        <p>The <strong>source</strong> is either this page (<code>app</code>), where Spotify's player makes the sound, or another tab (<code>tab</code>). Start uses this page when you are logged in and another tab when you are not. When the source is this page and an official instrumental is playing, the strength is set to 0 so the music passes through without touching it. Music from another tab is always processed.</p>
+        <h3>Choosing the remover</h3>
+        <p>The page always asks for another tab: it plays no music of its own. Whatever that tab plays is processed.</p>
         <p>The <strong>mode</strong> is <code>ai</code> only when you chose AI quality, the model has finished downloading, and the browser has WebGPU. Otherwise it is <code>dsp</code>, the Fast remover. The strength sent to the engine is your slider divided by 100.</p>
         <ul>
           <li>The Fast remover plays while the AI model is still loading.</li>
@@ -930,7 +494,7 @@ footer.end p { max-width: 70ch; }
       </section>
 
       <section class="track" id="ai">
-        <h2><span class="eyebrow">Track 06</span>The AI vocal remover</h2>
+        <h2><span class="eyebrow">Track 03</span>The AI vocal remover</h2>
         <p>The AI remover uses a trained neural network in place of arithmetic. It is the “MDX-Net Inst HQ 5” model from the Ultimate Vocal Remover project (UVR). The model takes a short slice of music drawn as a picture of its frequencies over time, a <em>spectrogram</em>, and returns the same picture with only the instruments in it. The rest of this track is everything wrapped around that one step: getting the sound into a spectrogram, running the model fast enough to keep up with a song, and turning the answer back into sound.</p>
 
         <h3>The model file</h3>
@@ -1015,7 +579,7 @@ footer.end p { max-width: 70ch; }
         </ul>
 
         <h3>How often the model runs</h3>
-        <p>The step is chosen from how long a run takes, in <code>stepFramesFor</code>. A run must finish before the next one is due, with 30 % to spare. When it can, the GPU rests twice as long as it works, so a laptop stays cool. But runs are never more than 0.6 seconds apart, because every extra second of step is a second of delay behind the player. In symbols, with the run time in seconds:</p>
+        <p>The step is chosen from how long a run takes, in <code>stepFramesFor</code>. A run must finish before the next one is due, with 30 % to spare. When it can, the GPU rests twice as long as it works, so a laptop stays cool. But runs are never more than 0.6 seconds apart, because every extra second of step is a second of delay behind the music tab. In symbols, with the run time in seconds:</p>
         <pre class="formula">step = max(run × 1.3, min(run × 3, 0.6 s))      frames = clamp(ceil(step × 44100 / 1024), 12, 96)</pre>
         <div class="tablewrap">
           <table>
@@ -1032,13 +596,13 @@ footer.end p { max-width: 70ch; }
         </div>
         <p>The 0.6 s rhythm holds for runs of about 0.2 to 0.46 seconds. Faster GPUs step at three times their run time, and a run slower than about 1.7 seconds hits the 96-frame ceiling, so the step becomes shorter than 1.3 times the run. A GPU whose runs take more than 2.5 seconds is judged too slow and the engine stays on the Fast remover.</p>
 
-        <h3>The delay behind the player</h3>
+        <h3>The delay behind the music tab</h3>
         <figure class="fig" data-n="9">
           <p class="swipe">Swipe to see the whole diagram</p>
           <div class="scroll">
             <svg viewBox="0 0 760 256" role="img" aria-label="A bar to scale showing where the 1.39 seconds of delay goes for a 0.3 second model run: 0.34 seconds of look-ahead, a 0.60 second step, the 0.30 second run itself and a 0.15 second start margin.">
               <defs><marker id="a9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk" d="M0 0 L10 5 L0 10 z"/></marker><marker id="g9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mkg" d="M0 0 L10 5 L0 10 z"/></marker></defs>
-              <text class="tb" x="370" y="52" text-anchor="middle">about 1.39 s behind the player</text>
+              <text class="tb" x="370" y="52" text-anchor="middle">about 1.39 s behind the music tab</text>
               <path class="ln" d="M40 72 V64 H700 V72"/>
               <rect class="bar2" x="40" y="80" width="160" height="50"/>
               <rect class="bar" x="200" y="80" width="286.6" height="50"/>
@@ -1062,7 +626,7 @@ footer.end p { max-width: 70ch; }
           </div>
           <figcaption>The four parts of the delay for a model run of 0.3 s, drawn to scale. The delay is the sum of the four, and the step is the part that pacing trades against heat.</figcaption>
         </figure>
-        <p>The look-ahead is (12 × 1024 + 2560) / 44100 = 0.337 s: twelve frames, plus half of one 5120-sample window because frames are centred. The README measures 1.3 to 1.5 seconds on an RTX 4050 at its usual 0.3 s a run, and about 2.6 seconds when runs take 0.3 to 0.9 seconds, measured in headless Chrome. When playback starts, the engine replaces its estimate with the measured gap between what was captured and what has been played.</p>
+        <p>The look-ahead is (12 × 1024 + 2560) / 44100 = 0.337 s: twelve frames, plus half of one 5120-sample window because frames are centred. The original project measured 1.3 to 1.5 seconds on an RTX 4050 at its usual 0.3 s a run, and about 2.6 seconds when runs take 0.3 to 0.9 seconds, measured in headless Chrome. When playback starts, the engine replaces its estimate with the measured gap between what was captured and what has been played.</p>
 
         <h3>Keeping the sound from running dry</h3>
         <p>Processed sound lands in a playback buffer on the audio thread (<code>playback-fifo.js</code>) that holds up to 30 seconds. Playback starts only once a safety <em>margin</em> of sound is waiting. The engine sets the margin to half a model run, never below 0.12 s or above 0.5 s. If the buffer ever runs empty, it plays silence, tells the engine, and waits for the margin again. The engine answers each such underrun by lengthening the margin by 0.1 s, up to 1 s. If the buffer overflows, the oldest sound is dropped. Until the engine sends a margin the buffer uses 0.12 s, capped at 2 s.</p>
@@ -1070,7 +634,7 @@ footer.end p { max-width: 70ch; }
         <h3>What it achieves</h3>
         <div class="tablewrap">
           <table>
-            <caption>The README's measurements</caption>
+            <caption>Measured in the original BGM Mode project</caption>
             <thead><tr><th>Remover</th><th>Voice that is left</th><th>Music fidelity</th></tr></thead>
             <tbody>
               <tr><td>AI (the default)</td><td>−33 dB, about 2 % of its level</td><td>21.5 dB</td></tr>
@@ -1078,15 +642,15 @@ footer.end p { max-width: 70ch; }
             </tbody>
           </table>
         </div>
-        <p>So the AI rebuilds the music about 10 dB more faithfully than Fast. The README also reports that changing how runs are joined, or adding look-ahead, moved the result by less than 0.05 dB.</p>
+        <p>So the AI rebuilds the music about 10 dB more faithfully than Fast. The same measurements show that changing how runs are joined, or adding look-ahead, moved the result by less than 0.05 dB.</p>
         <div class="note">
           <b>Check</b>
-          <p>These figures are the README's. This guide read the code that produces them but did not repeat the measurements.</p>
+          <p>These figures come from the original BGM Mode project, whose remover code this site runs unchanged. This guide read the code that produces them but did not repeat the measurements.</p>
         </div>
       </section>
 
       <section class="track" id="fast">
-        <h2><span class="eyebrow">Track 07</span>The Fast remover</h2>
+        <h2><span class="eyebrow">Track 04</span>The Fast remover</h2>
         <p>The Fast remover needs no model and no GPU. It runs inside the audio thread (<code>dsp-core.js</code>, wrapped by <code>vocal-remover.worklet.js</code>) and is classic signal processing. A lead singer is almost always mixed dead centre, so the voice has the same level and the same phase in both speakers. Most instruments are spread to one side. The remover finds the frequencies that look centred and subtracts only those.</p>
 
         <figure class="fig" data-n="10">
@@ -1173,7 +737,7 @@ footer.end p { max-width: 70ch; }
           </li>
           <li><strong>Turn the score into a mask.</strong> The score is smoothed a little across neighbouring bins (a quarter, a half, a quarter), then passed through a smoothstep between two thresholds, and multiplied by the strength and by the band weight. With the fixed <em>reach</em> of 0.5 the thresholds are 0.55 and 0.85. The mask rises quickly when a voice appears (0.6 of the gap each frame) and lets go slowly (0.25), which avoids a warbling sound. The strength itself glides half way to a new value each frame, so moving the slider never clicks.</li>
           <li><strong>Protect the bass and the top.</strong> The band weight is 0 below 120 Hz, rises smoothly to 1 at 200 Hz, and eases down to 40 % between 9 kHz and 16 kHz. Kick and bass guitar survive, and so do cymbals and air.</li>
-          <li><strong>Protect drum hits.</strong> Kick and snare also sit in the centre, but a hit is sudden and spreads over many frequencies, while a sung note is a few steady harmonics. Below 6 kHz the remover compares each bin with its own last seven frames (what is steady) and with the neighbouring ±8 bins (what is spread out). A bin that stands out the way a broadband hit does gets a drum score, and the mask is multiplied by one minus that score. The protection fades out between 3.5 kHz and 6 kHz so the “s” and “t” sounds of a voice are still removed. The README reports that a centred snare keeps about 8 dB more of each hit this way.</li>
+          <li><strong>Protect drum hits.</strong> Kick and snare also sit in the centre, but a hit is sudden and spreads over many frequencies, while a sung note is a few steady harmonics. Below 6 kHz the remover compares each bin with its own last seven frames (what is steady) and with the neighbouring ±8 bins (what is spread out). A bin that stands out the way a broadband hit does gets a drum score, and the mask is multiplied by one minus that score. The protection fades out between 3.5 kHz and 6 kHz so the “s” and “t” sounds of a voice are still removed. The original project measured that a centred snare keeps about 8 dB more of each hit this way.</li>
           <li><strong>Subtract.</strong> For each frequency the centre part, <em>mask × the quieter channel's size</em>, carrying the phase of the left-plus-right sum, is subtracted from both channels. It can never be louder than the quieter channel, so a sound panned to one side survives.</li>
           <li><strong>Guard against mono.</strong> A mono song is all centre, and removing the centre would leave nothing. The guard compares the energy of left minus right with left plus right, each smoothed. Under 0.001 (−30 dB) after the first four fresh frames it declares the song mono and sets the strength to 0; above 0.003 it declares stereo again. Anything quieter than about −80 dB resets it between songs. The flag goes to the page, which says so in the live-remover line.</li>
         </ol>
@@ -1181,7 +745,7 @@ footer.end p { max-width: 70ch; }
       </section>
 
       <section class="track" id="sound">
-        <h2><span class="eyebrow">Track 08</span>Shaping the sound</h2>
+        <h2><span class="eyebrow">Track 05</span>Shaping the sound</h2>
         <p>Once the vocals are gone, the music can be shaped. The Sound panel has five tone controls named for what they do to a song, a stereo width control called Space, and twelve ready-made styles. The chain that applies them lives in <code>sound.js</code>, the panel in <code>sound-panel.js</code>, and the landing page's preview in <code>sound-demo.js</code>.</p>
         <p>The chain sits inside the engine window, between the remover and your speakers, so it shapes whatever the live remover plays. The Sound button is hidden in browsers that cannot run the live remover.</p>
 
@@ -1327,213 +891,17 @@ footer.end p { max-width: 70ch; }
             </tbody>
           </table>
         </div>
-        <p>The choice is saved with the other settings. The landing page's preview steps through six of these styles (Deep focus, Bass boost, Lo-fi, Bright &amp; airy, Punchy and Cinematic), one every 2.8 seconds while it is on screen, and sits still under reduced motion.</p>
+        <p>The choice is saved with the other settings, in your browser's local storage under <code>bgm.settings</code>, so the page opens with the same sound next time. The button on the front page shows the name of the style in use, or “Custom” once you move a slider away from every style.</p>
       </section>
 
-      <section class="track" id="wall">
-        <h2><span class="eyebrow">Track 09</span>The album wall</h2>
-        <p>Behind both pages is a wall of album covers on a tilted plane. Each column of covers slides along the plane forever, every other column the other way, so on screen the covers drift diagonally. It is a single canvas, drawn in a background worker so the covers keep sliding evenly however busy the page is.</p>
 
-        <h3>The plane</h3>
-        <p>The plane is leaned back 34 degrees, turned 24 degrees and viewed with a perspective of 1400 pixels, which is the same picture CSS would draw for <code>rotateX(34deg) rotateZ(24deg)</code>. A column slides one cover along every 6 seconds. The size of a cover scales with the window: its edge is 10.5 % of the window width, kept between 132 and 196 pixels, with a gap of 14 % of that between covers. In a 1440-pixel window that is 151-pixel covers, a 21-pixel gap and a 172-pixel pitch.</p>
-
-        <figure class="fig" data-n="13">
-          <p class="swipe">Swipe to see the whole diagram</p>
-          <div class="scroll">
-            <svg viewBox="0 0 760 400" role="img" aria-label="Left: the wall's tilted plane with five columns of covers, arrows showing neighbouring columns sliding opposite ways and one cover lifted off its shadow. Right: the page sends five kinds of message to the worker and the worker sends two kinds back.">
-              <defs><marker id="a13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk" d="M0 0 L10 5 L0 10 z"/></marker><marker id="g13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mkg" d="M0 0 L10 5 L0 10 z"/></marker></defs>
-              <text class="ts tm" x="20" y="24">the plane, seen from the window</text>
-<polygon class="tile" points="147.7,40 180.7,50.3 163.9,74.9 129.7,63.6"/>
-<polygon class="tile" points="127,67.1 161.4,78.5 142.6,106 106.9,93.4"/>
-<polygon class="tile" points="103.9,97.3 139.8,110.1 118.7,141 81.4,126.8"/>
-<polygon class="tile" points="78.1,131.2 115.6,145.5 91.6,180.5 52.7,164.4"/>
-<polygon class="tile" points="48.9,169.4 88.1,185.7 60.8,225.5 20,207.2"/>
-<polygon class="tile" points="185.4,51.7 220,62.5 204.7,88.3 168.8,76.5"/>
-<polygon class="tile" points="166.3,80.1 202.4,92.1 185.3,121.1 147.7,107.8"/>
-<polygon class="tile" points="144.9,111.9 182.7,125.3 163.4,157.9 124,143"/>
-<polygon class="tile" points="120.9,147.6 160.5,162.8 138.5,199.8 97.2,182.8"/>
-<polygon class="tile" points="93.7,188 135.3,205.3 110.1,247.7 66.7,228.2"/>
-<polygon class="tile" points="225,64 261.2,75.3 247.6,102.4 209.8,90"/>
-<polygon class="tile" points="207.6,93.8 245.6,106.4 230.2,136.9 190.6,123"/>
-<polygon class="tile" points="188.1,127.3 228,141.4 210.6,175.9 169,160.1"/>
-<polygon class="tile" points="166.2,164.9 208.1,181 188.3,220.3 144.4,202.2"/>
-<polygon class="tile" points="141.2,207.8 185.4,226.2 162.7,271.3 116.3,250.5"/>
-<polygon class="tile" points="266.4,76.9 304.5,88.7 292.7,117.3 253,104.2"/>
-<polygon class="tile" points="251,108.2 291,121.5 277.7,153.7 235.9,138.9"/>
-<polygon class="tile shadow" points="233.7,143.5 275.8,158.4 260.7,194.9 216.6,178.2"/>
-<polygon class="tile" points="214.1,183.3 258.5,200.4 241.3,242.1 194.6,222.9"/>
-<polygon class="tile" points="191.7,228.8 238.7,248.3 218.9,296.6 169.3,274.3"/>
-<polygon class="tile" points="309.9,90.4 350,102.8 340.3,133 298.4,119.2"/>
-<polygon class="tile" points="296.7,123.4 338.9,137.4 328,171.4 283.7,155.8"/>
-<polygon class="tile" points="281.8,160.6 326.4,176.4 313.9,215.1 267.1,197.3"/>
-<polygon class="tile" points="264.9,202.8 312.1,220.9 297.8,265.4 248,244.9"/>
-<polygon class="tile" points="245.5,251.2 295.6,272 279,323.6 226,299.8"/>
-<polygon class="tile lifted" points="234.5,136.5 277.6,151.7 262.3,188.7 217,171.7"/>
-<line class="ar" x1="165.9" y1="42.5" x2="179.5" y2="23.7" marker-end="url(#a13)"/>
-<line class="ar" x1="84.9" y1="242.8" x2="59.5" y2="283" marker-end="url(#a13)"/>
-<line class="ar" x1="244.5" y1="66.7" x2="255.6" y2="46.1" marker-end="url(#a13)"/>
-<line class="ar" x1="191.1" y1="291" x2="170.3" y2="337" marker-end="url(#a13)"/>
-<line class="ar" x1="330.9" y1="93.4" x2="339.1" y2="70.7" marker-end="url(#a13)"/>
-              <text class="ts tm" x="20" y="392">gold: a hovered cover, lifted 40 px off its shadow</text>
-
-              <rect class="bx" x="400" y="40" width="340" height="110" rx="8"/>
-              <text class="tb" x="416" y="66">The page (album-wall.js)</text>
-              <text class="ts" x="416" y="88">measures the window, hands over the covers,</text>
-              <text class="ts" x="416" y="104">sends mouse positions and clicks,</text>
-              <text class="ts" x="416" y="120">and decides what a click plays</text>
-              <path class="ar" d="M440 150 V250" marker-end="url(#a13)"/>
-              <text class="ts" x="448" y="184">start · size · covers</text>
-              <text class="ts" x="448" y="200">pointer · pick</text>
-              <text class="ts" x="448" y="216">paused · still · visible</text>
-              <path class="ar g" d="M700 250 V150" marker-end="url(#g13)"/>
-              <text class="ts tg" x="692" y="200" text-anchor="end">hover · picked</text>
-              <rect class="bx hi" x="400" y="250" width="340" height="110" rx="8"/>
-              <text class="tb" x="416" y="276">The worker (album-wall-worker.js)</text>
-              <text class="ts" x="416" y="298">draws every frame on an OffscreenCanvas:</text>
-              <text class="ts" x="416" y="314">shadows, then covers, then the lifted cover,</text>
-              <text class="ts" x="416" y="330">all from one sprite sheet</text>
-              <text class="ts tm" x="400" y="384">No worker support? The same painter runs on the page.</text>
-            </svg>
-          </div>
-          <figcaption>Neighbouring columns slide opposite ways: even columns, counted from the left of the plane, carry covers up and to the right on screen, odd columns down and to the left. The dark shape under the gold cover is the shadow, which stays on the wall.</figcaption>
-        </figure>
-
-        <p>The plane has to be big enough to fill the window at every moment. The code projects the window's four corners onto the plane, adds one cover's pitch on every side, and divides by the pitch to get the number of columns and rows. A column holds its covers twice and slides one full loop at a time, so it is never short. Column starting points are staggered by the golden ratio (0.618034 of a loop per column), which spreads them evenly with no visible pattern. A cover never sits directly above or below itself, even where a column's list starts over, and each column carries on from where the one before it ended, so a big set of covers is all used before any repeats.</p>
-
-        <h3>How a frame is drawn</h3>
-        <ul>
-          <li>All the covers sit on one sprite sheet (4-pixel gaps, 6-pixel rounded corners) held as an <code>ImageBitmap</code>, so drawing a cover is one cheap copy. Covers reach the painter as 300 by 300 bitmaps, and the canvas's pixel ratio is capped at 1.5.</li>
-          <li>On the landing page a second copy of the sheet is toned with <code>sepia(0.18) saturate(0.85)</code> to sit on the cream page. The hovered cover keeps its own colours.</li>
-          <li>One shared soft shadow image is drawn 8 pixels below every cover. Each frame draws all the shadows, then all the covers, then the lifted cover.</li>
-          <li>A hovered cover rises 40 pixels, easing with a time constant of 0.12 seconds. Its shadow stays on the wall and darkens as the cover rises.</li>
-          <li>A new set of covers fades in over the old for 1.1 seconds. The wall starts and stops like a platter, easing with a time constant of 0.5 seconds.</li>
-          <li>It slides only when moving is on and it is neither paused nor still. It stops asking for frames when it is off screen or at rest. Reduced motion makes it still, and the player also pauses it when its window loses focus.</li>
-        </ul>
-
-        <h3>The page and the worker</h3>
-        <p>If the browser can hand a canvas to a module worker (the page tests this first), the canvas is transferred to <code>album-wall-worker.js</code> as an <code>OffscreenCanvas</code>. Otherwise the same painter runs on the page. The two sides talk in messages:</p>
-        <div class="tablewrap">
-          <table>
-            <caption>Messages between the page and the painter</caption>
-            <thead><tr><th>Direction</th><th>Message</th><th>Carries</th></tr></thead>
-            <tbody>
-              <tr><td>page to worker</td><td>start</td><td>the canvas itself, and the options (tone, moving)</td></tr>
-              <tr><td>page to worker</td><td>size</td><td>width, height and pixel ratio</td></tr>
-              <tr><td>page to worker</td><td>covers</td><td>the bitmaps, and a version number for this set</td></tr>
-              <tr><td>page to worker</td><td>pointer</td><td>the mouse position on the canvas, or none</td></tr>
-              <tr><td>page to worker</td><td>pick</td><td>where a click landed</td></tr>
-              <tr><td>page to worker</td><td>paused, still, visible</td><td>a yes or no for each</td></tr>
-              <tr><td>worker to page</td><td>hover</td><td>which cover the mouse is over, or none</td></tr>
-              <tr><td>worker to page</td><td>picked</td><td>which cover was clicked, and the version it belongs to</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <h3>Getting the mouse to the wall</h3>
-        <p>The wall is behind the page, so the page must work out when the mouse is really over it. It walks down the stack of elements under the pointer (<code>elementsFromPoint</code>) until it reaches the canvas, and gives up at any element outside the wall that is not the page or the body or marked as see-through (the landing page marks its layout boxes). Only a real mouse counts, at most once per animation frame, and the check runs again when the page scrolls.</p>
-        <p>A <strong>click</strong> counts when a left-button press and the click that follows are within 6 pixels of each other and nothing is in the way. The page sends <code>pick</code>, and the painter answers <code>picked</code> with the cover and the version of the set it was drawn from. The page ignores an answer about an older set, which can happen if the covers change while the message is in flight. In the player, a pick plays the album starting at that song, on the in-app device once it is ready. The landing page gives the wall no pick handler, so clicking does nothing there.</p>
-
-        <h3>Where the covers come from</h3>
-        <p>After login the player asks Spotify for your last 50 recently played songs, your top 50 tracks of the last month or so (the short-term list), and your queue with the song now playing. It keeps one cover per album, at most 48, using the last-listed picture that is at least 250 pixels wide (or the first if none is). The set is saved in local storage (<code>bgm.covers</code>, secure addresses only) and shown first next time. Fresh covers replace it on screen only when none were saved or none had an address to play.</p>
-
-        <h3>Keeping the frame rate steady</h3>
-        <p>The wall and the turntable share a frame pacer (<code>frame-pacer.js</code>). On a screen that refreshes faster than 60 Hz it draws on every Nth refresh, with N the largest number that still keeps 60 frames a second. It learns the refresh rate from the median of the last 15 gaps between refreshes, ignoring gaps over 100 ms, which are the animation sleeping rather than the screen.</p>
-        <pre class="formula">N = max(1, floor(1000 / refreshMs / 60 + 0.05))</pre>
-        <div class="tablewrap">
-          <table>
-            <caption>What the pacer does at common refresh rates</caption>
-            <thead><tr><th>Screen</th><th>Draws on</th><th>Result</th></tr></thead>
-            <tbody>
-<tr><td>60 Hz</td><td>every refresh</td><td>60 frames a second</td></tr>
-<tr><td>75 Hz</td><td>every refresh</td><td>75 frames a second</td></tr>
-<tr><td>90 Hz</td><td>every refresh</td><td>90 frames a second</td></tr>
-<tr><td>120 Hz</td><td>every 2nd refresh</td><td>60 frames a second</td></tr>
-<tr><td>144 Hz</td><td>every 2nd refresh</td><td>72 frames a second</td></tr>
-<tr><td>165 Hz</td><td>every 2nd refresh</td><td>82.5 frames a second</td></tr>
-<tr><td>240 Hz</td><td>every 4th refresh</td><td>60 frames a second</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p>The 0.05 is there so a 120 Hz screen, whose refresh is 8.33 ms, comes out as exactly N = 2 rather than just under. Drawing on every Nth refresh gives evenly spaced frames: a 144 Hz screen gets 72 of them a second.</p>
-      </section>
-
-      <section class="track" id="turntable">
-        <h2><span class="eyebrow">Track 10</span>The turntable</h2>
-        <p>The now-playing desk is a record player. The record spins while a song plays, and the tonearm sits on a groove that matches how far into the song you are. You can drag the arm to seek. All of the motion is plain arithmetic in <code>turntable-motion.js</code>, and <code>turntable.js</code> connects it to the page.</p>
-
-        <figure class="fig" data-n="14">
-          <p class="swipe">Swipe to see the whole diagram</p>
-          <div class="scroll">
-            <svg viewBox="0 0 760 420" role="img" aria-label="The record and tonearm drawn to scale. The arm is shown at rest, at the first groove where a song starts and at the last groove where it ends.">
-              <defs><marker id="a14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk" d="M0 0 L10 5 L0 10 z"/></marker><marker id="g14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mkg" d="M0 0 L10 5 L0 10 z"/></marker></defs>
-<circle class="rec" cx="183.2" cy="210" r="171"/>
-<circle class="groove" cx="183.2" cy="210" r="159.6"/>
-<circle class="groove" cx="183.2" cy="210" r="77.9"/>
-<circle class="label" cx="183.2" cy="210" r="65"/>
-<line class="arm rest" x1="365.6" y1="92.2" x2="396.2" y2="357.5"/>
-<line class="arm end" x1="365.6" y1="92.2" x2="183.9" y2="287.9"/>
-<line class="arm start" x1="365.6" y1="92.2" x2="272.3" y2="342.4"/>
-<circle class="pivot" cx="365.6" cy="92.2" r="8"/>
-<circle class="dot rest" cx="396.2" cy="357.5" r="9"/><text class="tx dark" x="396.2" y="361.5" text-anchor="middle">A</text>
-<circle class="dot start" cx="272.3" cy="342.4" r="9"/><text class="tx dark" x="272.3" y="346.4" text-anchor="middle">B</text>
-<circle class="dot end" cx="183.9" cy="287.9" r="9"/><text class="tx dark" x="183.9" y="291.9" text-anchor="middle">C</text>
-              <text class="ts tm" x="378" y="94">pivot</text>
-
-              <text class="ts tm" x="430" y="40">Lengths are in album-art sizes; the deck is 1 tall.</text>
-              <circle class="dot rest" cx="444" cy="84" r="9"/><text class="dark" x="444" y="88" text-anchor="middle">A</text>
-              <text x="462" y="89">Rest: the arm at −10°, needle off the record</text>
-              <circle class="dot start" cx="444" cy="116" r="9"/><text class="dark" x="444" y="120" text-anchor="middle">B</text>
-              <text x="462" y="121">First groove: 17.0°, 0.42 from the centre</text>
-              <circle class="dot end" cx="444" cy="148" r="9"/><text class="dark" x="444" y="152" text-anchor="middle">C</text>
-              <text x="462" y="153">Last groove: 39.4°, 0.205 from the centre</text>
-
-              <text class="ts tm" x="430" y="196">record centre (1.14, 0.5), radius 0.45</text>
-              <text class="ts tm" x="430" y="214">pivot (1.62, 0.19), arm length 0.7027</text>
-              <text class="ts tm" x="430" y="232">the needle sits 3.43° to the record's side of the arm</text>
-              <text class="ts tm" x="430" y="250">the needle is over the record from 14.0°</text>
-              <text class="ts tm" x="430" y="268">progress maps evenly to groove radius</text>
-            </svg>
-          </div>
-          <figcaption>Everything is drawn from the code's own numbers. The dashed rings are the first and last grooves. As a song plays, the arm creeps from B to C because the groove radius shrinks evenly with time.</figcaption>
-        </figure>
-
-        <h3>The record</h3>
-        <p>The record turns at 200 degrees a second, which is 33⅓ revolutions a minute. It eases up to speed with a time constant of 0.45 seconds and coasts to a stop over 0.7 seconds, counting as stopped below 2 degrees a second. A frame that arrives after a long gap, such as a hidden tab waking up, moves things no further than 0.1 seconds.</p>
-
-        <h3>The arm</h3>
-        <p>The arm's angle, its lift and its follow-the-pointer motion are all <em>critically damped springs</em>: the fastest way to reach a goal without overshooting. They are solved exactly rather than step by step, so they stay stable at any frame rate. The stiffness numbers are per second:</p>
-        <div class="tablewrap">
-          <table>
-            <caption>The three springs</caption>
-            <thead><tr><th>Spring</th><th class="num">Stiffness</th><th>Feel</th></tr></thead>
-            <tbody>
-              <tr><td>Swing</td><td class="num">11</td><td>a full swing takes about half a second</td></tr>
-              <tr><td>Held</td><td class="num">30</td><td>while you drag, the arm trails the pointer by about 1/30 s</td></tr>
-              <tr><td>Lift</td><td class="num">28</td><td>raising or lowering the needle takes about a fifth of a second</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p>The needle never drags across the record. For a real move of more than 1.2 degrees the arm lifts first, swings once the needle is up (at 0.85 of full lift), and lowers when it is within 1.2 degrees of its goal and slower than 6 degrees a second. The slow creep of a playing song stays in the groove. While you hold the arm, it stays raised and follows your pointer.</p>
-
-        <h3>Song position to arm angle, and back</h3>
-        <p>The groove at song progress <em>p</em> (0 at the start, 1 at the end) has radius <em>0.42 − (0.42 − 0.205) × p</em>, because the spiral's pitch is even. The arm angle that puts the needle on that radius comes from the law of cosines in the triangle made by the pivot, the record's centre and the needle, using the arm's length. Going the other way, the needle's position gives a distance from the record's centre, which gives progress. When the needle is off the record, progress is unknown, and the cue time on the desk follows the needle.</p>
-
-        <h3>Dragging</h3>
-        <ul>
-          <li>A drag begins after 4 pixels of movement. The arm follows the pointer but is kept between its rest and the last groove.</li>
-          <li>Dropping the needle on the record seeks to that point and plays. Dropping it off the record pauses. Cancelling returns the arm. A plain click toggles play.</li>
-          <li>After you move it, the arm waits up to 2.5 seconds for the player to agree: the same play state and a position within 0.02 of the song's length (2 %).</li>
-          <li>The record's grooves glow gold from the needle's position inward: the page sets <code>--needle</code> to 100 × the groove radius ÷ 0.45 as a percentage, and the stylesheet paints gold rings, <code>rgb(229 174 61 / 0.11)</code>, from there to 93.33 %.</li>
-          <li>Drawing uses the same pacer as the wall: every Nth refresh, every refresh while you hold the arm, nothing when everything is still, and a jump rather than a glide under reduced motion.</li>
-        </ul>
-      </section>
 
       <section class="track" id="offline">
-        <h2><span class="eyebrow">Track 11</span>Offline and error screens</h2>
-        <p>BGM Mode is built so that it never shows a blank page. If the server is off it still opens from a saved copy. If a page does not exist, or the app fails while starting, an error screen says what happened and how to get back.</p>
+        <h2><span class="eyebrow">Track 06</span>Offline and error screens</h2>
+        <p>BGM Mode is built so that it never leaves you on a blank page. If a page does not exist, or the front page fails while starting, an error screen says what happened and how to get back. A service worker is written to keep a copy of the site for when the connection drops.</p>
 
         <h3>The service worker</h3>
-        <p><code>sw.js</code> saves a copy of the app in the browser so it can open without the server. Its cache is named <code>bgm-mode-v23</code>, and the AI model has a separate cache, <code>bgm-mode-model</code>, so an app update never deletes a 59 MB download.</p>
+        <p><code>sw.js</code> saves a copy of the site in the browser so it can open without a connection. Its cache is named <code>bgm-vocal-remover-v1</code>, and the AI model has a separate cache, <code>bgm-mode-model</code>, so a site update never deletes a 59 MB download.</p>
 
         <figure class="fig" data-n="15">
           <p class="swipe">Swipe to see the whole diagram</p>
@@ -1572,24 +940,24 @@ footer.end p { max-width: 70ch; }
               <rect class="bx" x="300" y="98" width="190" height="48" rx="8"/>
               <text class="tb" x="395" y="119" text-anchor="middle">The browser handles it</text>
               <text class="ts tm" x="395" y="135" text-anchor="middle">as if there were no worker</text>
-              <text class="ts tm" x="510" y="114">Other sites such as Spotify,</text>
+              <text class="ts tm" x="510" y="114">Other sites, such as the ad network,</text>
               <text class="ts tm" x="510" y="130">and the model download, are left alone.</text>
 
               <path class="ar g" d="M210 208 H300" marker-end="url(#g15)"/>
               <text class="ts tg" x="255" y="200" text-anchor="middle">ok</text>
               <rect class="bx hi" x="300" y="184" width="190" height="48" rx="8"/>
               <text class="tb" x="395" y="205" text-anchor="middle">Send it, keep a copy</text>
-              <text class="ts tm" x="395" y="221" text-anchor="middle">saved in bgm-mode-v23</text>
-              <text class="ts tm" x="510" y="200">Network first keeps the player fresh</text>
-              <text class="ts tm" x="510" y="216">while the local server is running.</text>
+              <text class="ts tm" x="395" y="221" text-anchor="middle">saved in bgm-vocal-remover-v1</text>
+              <text class="ts tm" x="510" y="200">Network first means a new version</text>
+              <text class="ts tm" x="510" y="216">is used as soon as it is online.</text>
 
               <path class="ar" d="M210 290 H300" marker-end="url(#a15)"/>
               <text class="ts" x="255" y="282" text-anchor="middle">found</text>
               <rect class="bx" x="300" y="266" width="190" height="48" rx="8"/>
               <text class="tb" x="395" y="287" text-anchor="middle">Send the saved copy</text>
               <text class="ts tm" x="395" y="303" text-anchor="middle">query string ignored</text>
-              <text class="ts tm" x="510" y="286">So the installed player still opens</text>
-              <text class="ts tm" x="510" y="302">when the server is off.</text>
+              <text class="ts tm" x="510" y="286">So a page seen before still opens</text>
+              <text class="ts tm" x="510" y="302">without a connection.</text>
 
               <path class="ar" d="M210 372 H255 V368 H300" marker-end="url(#a15)"/>
               <text class="ts" x="262" y="362">a file</text>
@@ -1608,30 +976,27 @@ footer.end p { max-width: 70ch; }
         </figure>
 
         <ul>
-          <li><strong>Saving.</strong> On install it saves every file the app needs, one by one, ignoring any that fail, and takes over without waiting. It lists 76 files, including every file in <code>src/</code> (a test fails if one is missing). On activation it deletes every cache except the app cache and the model cache, and claims the open pages.</li>
+          <li><strong>Saving.</strong> On install it saves every file the site needs, one by one, ignoring any that fail, and takes over without waiting. It lists 33 entries: the pages, every module and worklet in <code>src/</code>, the stylesheets, the icons and the fonts (a test fails if a file the site uses is missing from the list, or if the list names one that does not exist). On activation it deletes every cache except its own and the model cache, and claims the open pages.</li>
           <li><strong>Never touched.</strong> Anything that is not a GET, anything from another site, and any address starting <code>/api/</code> or <code>/models/</code>.</li>
-          <li><strong>Registration.</strong> Both <code>landing.js</code> and <code>app.js</code> register the worker.</li>
+          <li><strong>Registration.</strong> A page has to register the worker before any of this happens. At the time of writing no page does, so the site needs a connection; see Track 09.</li>
         </ul>
 
         <h3>The 404 and offline pages</h3>
-        <p><code>404.html</code> has no scripts and is marked not to be indexed by search engines. It carries two messages in one file. The default says “This page isn't on the record” and links to the landing page and the player. When the service worker serves it as the offline fallback it changes one attribute, <code>data-reason</code>, from “missing” to “offline”. <code>error.css</code> then shows “Can't reach BGM Mode” with a hint to run <code>npm start</code> and a “Try again” button. The local server answers any missing address with this page (a plain “Not found” for anything other than GET), and tells the browser not to cache it. Whether Netlify serves it for unknown addresses on its own is stated only in a comment in the file, not set up in <code>netlify.toml</code>.</p>
+        <p><code>404.html</code> has no scripts and is marked not to be indexed by search engines. It carries two messages in one file. The default says “This page isn't on the record” and links back to the vocal remover and to the help page. When the service worker serves it as the offline fallback it changes one attribute, <code>data-reason</code>, from “missing” to “offline”. <code>error.css</code> then shows “Can't reach BGM Mode” with a “Try again” button. Vercel, which hosts the site, serves this page for any address that does not exist. The local server does the same (with a plain “Not found” for anything other than GET) and tells the browser not to cache it.</p>
 
         <h3>The crash screen</h3>
-        <p>If the player itself fails while starting, the page would be left empty. <code>crash.js</code> is a plain script loaded before the app's modules, so it works even when they do not. It puts the same error screen over the page, with a record and a raised arm, the heading “The music stopped”, a Reload button and a link “Back to the start”. It appears when:</p>
+        <p>If the front page fails while starting, it would be left half drawn. <code>crash.js</code> is a plain script loaded before the page's modules, so it works even when they do not. It puts the same error screen over the page, with the heading “The music stopped”, a Reload button and a link “Back to the start”. It appears when:</p>
         <ul>
-          <li>one of BGM Mode's own scripts fails to load (the screen names the file);</li>
-          <li>an error is thrown by BGM Mode's own code, or a promise fails and nothing handles it;</li>
-          <li>or 15 seconds pass and the app still has not called <code>window.bgmStarted()</code>, which it does after its first screen is up.</li>
+          <li>one of the site's own scripts fails to load (the screen names the file);</li>
+          <li>an error is thrown by the site's own code, or a promise fails and nothing handles it;</li>
+          <li>or 15 seconds pass and the page still has not called <code>window.bgmStarted()</code>, which <code>studio.js</code> does once the controls are drawn.</li>
         </ul>
-        <p>It ignores pictures and stylesheets that fail to load, errors from other sites' scripts (such as Spotify's player) and everything after the app has started, when the app shows its own notices. If the screen was shown too early, <code>bgmStarted</code> takes it down. The error text goes in as plain text, never as HTML.</p>
-
-        <h3>Installing it</h3>
-        <p>The web app manifest names the app “BGM Mode”, starts it at its own folder, opens it as a standalone window, and sets the background and theme colour to cream (<code>#f4ebdb</code>). The 192 and 512 pixel icons, gold equaliser bars on an espresso tile, are drawn by <code>tools/make-icons.mjs</code> with no libraries.</p>
+        <p>It ignores pictures and stylesheets that fail to load, errors from other sites' scripts (such as the ad loader) and everything after the page has started, when the page shows its own notices. If the screen was shown too early, <code>bgmStarted</code> takes it down. The error text goes in as plain text, never as HTML.</p>
       </section>
 
       <section class="track" id="security">
-        <h2><span class="eyebrow">Track 12</span>Security</h2>
-        <p>Security here has two jobs: keep other sites and other machines away from the local server, and stop the browser running anything but BGM Mode's own code. The defences are layers, so one failing does not open everything.</p>
+        <h2><span class="eyebrow">Track 07</span>Security</h2>
+        <p>Security here has two jobs: keep other sites and other machines away from the local server, and stop the browser running anything but the site's own code, the AI runtime and Google's ad loader. The defences are layers, so one failing does not open everything.</p>
 
         <figure class="fig" data-n="16">
           <p class="swipe">Swipe to see the whole diagram</p>
@@ -1652,39 +1017,39 @@ footer.end p { max-width: 70ch; }
               <text class="ts tm" x="100" y="206">CSP · same-origin COOP and CORP · no framing · nosniff · referrer policy · permissions policy</text>
               <rect class="layer core" x="106" y="218" width="548" height="116" rx="8"/>
               <text class="tb" x="124" y="242">Inside the page</text>
-              <text class="ts" x="124" y="262">PKCE with a state value, and no client secret anywhere</text>
+              <text class="ts" x="124" y="262">no inline scripts: every script is a file the policy names</text>
               <text class="ts" x="124" y="278">the AI model file is checked by SHA-256 before it is used</text>
               <text class="ts" x="124" y="294">the crash screen shows error text as text, never as HTML</text>
-              <text class="ts" x="124" y="310">scripts: BGM Mode's own files, Spotify's player and the pinned AI runtime</text>
+              <text class="ts" x="124" y="310">scripts: the site's own files, the pinned AI runtime and the ad loader</text>
             </svg>
           </div>
           <figcaption>A request passes the outer layers first. Even if one is bypassed, the headers still tell the browser what it may run, and the page still checks its own data.</figcaption>
         </figure>
 
         <h3>The local server</h3>
-        <p><code>serve.mjs</code> uses only Node's built-in modules. It listens on 127.0.0.1 (Spotify accepts a loopback address over plain http, but not the name “localhost”) on port 5173, or the port in <code>$PORT</code>.</p>
+        <p><code>serve.mjs</code> uses only Node's built-in modules. It listens on 127.0.0.1, a loopback address no other machine can reach, on port 5173, or the port in <code>$PORT</code>.</p>
         <ul>
           <li><strong>Host check.</strong> A request whose <code>Host</code> header is anything other than 127.0.0.1 with the port gets a 307 redirect to the same address on 127.0.0.1. A hostile web page that points its own name at your computer (DNS rebinding) cannot talk to the server.</li>
-          <li><strong>Only public files.</strong> Anything not matched by an allowlist, any path containing <code>..</code>, any path that cannot be decoded, and any method other than GET gets a 404. The allowlist covers the four pages, the service worker, the manifest, the share image, files in <code>src/</code> and <code>assets/</code> by type, the icons, the fonts and the model. Tests, tools, the server itself and the README are not on it.</li>
+          <li><strong>Only public files.</strong> Anything not matched by an allowlist, any path containing <code>..</code>, any path that cannot be decoded, and any method other than GET gets a 404. The allowlist covers the site's pages, <code>robots.txt</code>, <code>sitemap.xml</code>, <code>ads.txt</code>, the search-console verification file, the service worker, the manifest, the share image, the scripts and stylesheets in <code>src/</code>, the icons, the fonts and the model. Tests, tools, the server itself and the README are not on it.</li>
           <li><strong>The one POST.</strong> <code>/api/model</code> starts the model download, and only when the request's <code>Origin</code> header is exactly the app's own address. Anything else gets a 403. Other requests to that address just return the download's progress, never cached.</li>
           <li><strong>Every file</strong> goes out with the security headers, the right MIME type, a length and no-cache. A file that fails halfway ends only that one response, never the server.</li>
         </ul>
 
         <h3>The headers</h3>
-        <p>The same headers come from the local server and from Netlify. A test reads both and fails if they drift apart. The Content-Security-Policy tells the browser exactly where each kind of resource may come from:</p>
+        <p>The same headers come from the local server, from <code>vercel.json</code> on Vercel, which hosts the site, and from <code>netlify.toml</code>. All three are written from one source, <code>security-headers.mjs</code> (<code>tools/host-config.mjs</code> writes the two host files), and a test fails if they drift apart. The Content-Security-Policy tells the browser exactly where each kind of resource may come from:</p>
         <div class="tablewrap">
           <table>
             <caption>Content-Security-Policy</caption>
             <thead><tr><th>Directive</th><th>Allows</th></tr></thead>
             <tbody>
               <tr><td>default-src</td><td>this site only</td></tr>
-              <tr><td>script-src</td><td>this site, WebAssembly compiling (<code>wasm-unsafe-eval</code>), Spotify's player at sdk.scdn.co, the exact ONNX Runtime path on jsDelivr, and four SHA-256 hashes, one for each inline script in the landing page</td></tr>
+              <tr><td>script-src</td><td>this site, WebAssembly compiling (<code>wasm-unsafe-eval</code>), the exact ONNX Runtime 1.31.1 path on jsDelivr, and Google AdSense's own hosts: its loader (pagead2 and tpc.googlesyndication.com), its ad-quality checks (*.adtrafficquality.google), its consent message (fundingchoicesmessages.google.com), adservice.google.com, www.googletagservices.com and partner.googleadservices.com. No inline scripts and no eval</td></tr>
               <tr><td>style-src</td><td>this site and inline styles</td></tr>
-              <tr><td>img-src</td><td>this site, data: and blob: pictures, and Spotify's picture hosts (scdn.co, spotifycdn.com)</td></tr>
+              <tr><td>img-src</td><td>this site, data: and blob: pictures, and any https address, because ad pictures and their counting pixels come from many hosts</td></tr>
               <tr><td>font-src</td><td>this site only</td></tr>
-              <tr><td>connect-src</td><td>this site, Spotify (spotify.com, scdn.co, spotifycdn.com), the ONNX Runtime path, and the model hosts (huggingface.co, hf.co)</td></tr>
+              <tr><td>connect-src</td><td>this site, the ONNX Runtime path, the model hosts (huggingface.co, *.huggingface.co, *.hf.co), and Google's ad hosts (*.googlesyndication.com, *.adtrafficquality.google, *.doubleclick.net, fundingchoicesmessages.google.com, adservice.google.com, www.google.com, csi.gstatic.com)</td></tr>
               <tr><td>media-src</td><td>this site, blob: and data:</td></tr>
-              <tr><td>frame-src</td><td>Spotify's player script host only</td></tr>
+              <tr><td>frame-src</td><td>ad frames only: googleads.g.doubleclick.net, *.googlesyndication.com, *.adtrafficquality.google, fundingchoicesmessages.google.com and www.google.com</td></tr>
               <tr><td>worker-src, manifest-src</td><td>this site only</td></tr>
               <tr><td>object-src</td><td>nothing</td></tr>
               <tr><td>base-uri, form-action</td><td>this site only</td></tr>
@@ -1702,104 +1067,80 @@ footer.end p { max-width: 70ch; }
               <tr><td>X-Frame-Options</td><td>DENY</td><td>No framing, the older twin of frame-ancestors</td></tr>
               <tr><td>Cross-Origin-Opener-Policy</td><td>same-origin</td><td>Other sites' windows cannot reach this one</td></tr>
               <tr><td>Cross-Origin-Resource-Policy</td><td>same-origin</td><td>Other sites cannot load these files</td></tr>
-              <tr><td>Permissions-Policy</td><td>camera, microphone, location, payment, usb, serial, hid and bluetooth switched off; display-capture for this site only</td><td>Only BGM Mode's own pages may share a tab, which the live remover needs</td></tr>
-              <tr><td>Strict-Transport-Security</td><td>max-age=31536000 (Netlify only)</td><td>A hosted copy is always reached over https</td></tr>
+              <tr><td>Permissions-Policy</td><td>camera, microphone, location, payment, usb, serial, hid and bluetooth switched off; display-capture for this site only</td><td>Only this site's own pages may share a tab, which the live remover needs, and nothing embedded may</td></tr>
+              <tr><td>Strict-Transport-Security</td><td>max-age=31536000 in <code>netlify.toml</code>; Vercel sends its own on every https response</td><td>A hosted copy is always reached over https</td></tr>
             </tbody>
           </table>
         </div>
-        <p>On Netlify, <code>netlify.toml</code> also forces a 404 for files that must not be public: <code>/tests/*</code>, <code>/tools/*</code>, <code>/serve.mjs</code>, <code>/security-headers.mjs</code>, <code>/package.json</code>, <code>/README.md</code>, <code>/netlify.toml</code> and <code>/.gitignore</code>.</p>
+        <p>The project's own files must not be public. On Vercel, <code>.vercelignore</code> keeps <code>serve.mjs</code>, <code>security-headers.mjs</code>, <code>package.json</code>, <code>README.md</code>, <code>netlify.toml</code>, <code>tests/</code> and <code>tools/</code> out of the deployment, so they answer 404. On Netlify, <code>netlify.toml</code> forces a 404 for the same files. Tests check both lists.</p>
 
         <h3>What was checked</h3>
         <ul>
-          <li>In Chrome, with the AI model running on the GPU and Spotify's player loaded, the policy blocked nothing: zero violations. Signing in survives the round trip to Spotify with the opener policy on, and the engine pop-up still opens.</li>
-          <li>Each new defence was broken on purpose to confirm a test then fails, and the file was restored byte for byte. Most were caught. Two guards in the crash screen and the path-traversal check turned out to be redundant with other defences, so their tests could not fail on their own.</li>
-          <li>With the server stopped, the offline page shows, and the player still opens from the saved copy. With the player's main script blocked, the crash screen shows.</li>
+          <li>Every rule above has a test (Track 08). When the rules were written, each test was checked by breaking its rule on purpose and watching it fail.</li>
+          <li>The tests start the real local server on a free port and check that it hands out the public files with the headers, refuses everything else, redirects any other host name, and answers a missing page with the 404 page.</li>
         </ul>
         <div class="note">
           <b>What is not claimed</b>
-          <p>The login is kept in the browser's local storage, where any script running on the page could read it. The Content-Security-Policy is what limits which scripts may run. A server that keeps tokens out of the browser has not been built. There is also no client secret anywhere to protect, because PKCE does not use one.</p>
+          <p>Ads draw in frames from Google's own origins, so what runs inside them answers to Google's policy, not this one. Pictures may come from any https address for the same reason. The site keeps no account and no personal data, so the only things in the browser for a script to read are your Sound settings. Nothing about what you listen to is sent anywhere, because the audio never leaves the engine window.</p>
         </div>
       </section>
 
       <section class="track" id="tests">
-        <h2><span class="eyebrow">Track 13</span>Tests</h2>
-        <p>The project has 125 tests in 19 files, run by <code>node --test</code> with no extra packages. They finish in about 12 seconds on Node 24, and all pass. The audio code is plain JavaScript without browser APIs, so the same class that runs in an audio worklet runs in the tests. Changes were made test first, and each new defence was checked by breaking it on purpose.</p>
+        <h2><span class="eyebrow">Track 08</span>Tests</h2>
+        <p>The project has 62 tests in 7 files, run by <code>node --test</code> (or <code>npm test</code>) with no extra packages, and all pass. The audio code is plain JavaScript without browser APIs, so the same class that runs in an audio worklet runs in the tests: a synthetic voice and synthetic instruments go in, and the tests measure what comes out.</p>
         <div class="tablewrap">
           <table>
             <caption>tests/</caption>
             <thead><tr><th>File</th><th class="num">Tests</th><th>What it covers</th></tr></thead>
             <tbody>
-              <tr><td>ai-core</td><td class="num">13</td><td>FFT, resampler, streaming separator, AI pipeline, pacing of model runs</td></tr>
-              <tr><td>album-wall</td><td class="num">13</td><td>projection, a plane that fills any window, columns, tile lookup, cover order and sources, sleeves</td></tr>
-              <tr><td>auth</td><td class="num">4</td><td>token renewal race, revoked login, automatic sign-in rules</td></tr>
-              <tr><td>bgm</td><td class="num">6</td><td>switching to an instrumental, manual queue, skip limit, BGM off, podcasts</td></tr>
-              <tr><td>dsp</td><td class="num">5</td><td>Fast remover quality, mono songs, speed</td></tr>
-              <tr><td>error-pages</td><td class="num">8</td><td>404.html, the crash screen, the service worker offline and online</td></tr>
-              <tr><td>frame-pacer</td><td class="num">3</td><td>the stride table, learning the screen rate, pauses</td></tr>
-              <tr><td>kinetic-type</td><td class="num">1</td><td>the headline letter effect fades with distance</td></tr>
-              <tr><td>live-remover</td><td class="num">4</td><td>tab-capture options, unsupported-browser messages</td></tr>
-              <tr><td>matcher</td><td class="num">7</td><td>title parsing, instrumental detection and choice, search queries</td></tr>
-              <tr><td>model-cache</td><td class="num">7</td><td>the browser's model cache, the checksum-checked download</td></tr>
-              <tr><td>now-playing</td><td class="num">5</td><td>playback on other devices, polling</td></tr>
-              <tr><td>playback</td><td class="num">3</td><td>playback buffer start and underrun</td></tr>
-              <tr><td>security</td><td class="num">11</td><td>CSP hashes and strictness, Netlify parity, the local server's defences</td></tr>
-              <tr><td>sound</td><td class="num">7</td><td>styles, value clamping, headroom, the audio chain</td></tr>
-              <tr><td>static</td><td class="num">5</td><td>file references, imports, the service-worker list against the server's allowlist, the model cache name</td></tr>
-              <tr><td>turntable</td><td class="num">15</td><td>platter and tonearm motion, agreement with the CSS numbers</td></tr>
-              <tr><td>wall-painter</td><td class="num">4</td><td>144 Hz pacing, stopping, pick and hover versions</td></tr>
-              <tr><td>ytmusic</td><td class="num">4</td><td>YouTube Music addresses and their encoding</td></tr>
-              <tr><td><strong>Total</strong></td><td class="num"><strong>125</strong></td><td></td></tr>
+              <tr><td>ai-core</td><td class="num">13</td><td>the FFT against a direct DFT, the resampler's level, pitch and top octave, the streaming separator and its cross-fades, the AI pipeline's timeline at 48 kHz, and the pacing of model runs</td></tr>
+              <tr><td>dsp</td><td class="num">5</td><td>the Fast remover: untouched at strength 0, removes a centred voice but keeps panned instruments, bass and drum hits, leaves mono alone, runs far faster than real time</td></tr>
+              <tr><td>live-remover</td><td class="num">4</td><td>the tab-capture options, and the plain-words message for browsers that cannot share a tab's sound</td></tr>
+              <tr><td>model-cache</td><td class="num">7</td><td>the model's copy in this browser, the download from Hugging Face, and the checksum that both the browser and the local server use</td></tr>
+              <tr><td>playback</td><td class="num">3</td><td>the playback buffer's start margin, steady flow and recovery from an underrun</td></tr>
+              <tr><td>site</td><td class="num">23</td><td>no leftover code or hosts from the older player it grew out of, where the ad tag may and may not appear, ads.txt, the security policy, header parity across the local server, Vercel and Netlify, private files kept out, the sitemap and robots.txt, links and imports that resolve, the offline list, and the local server's defences</td></tr>
+              <tr><td>sound</td><td class="num">7</td><td>the styles, value clamping, headroom so a boost cannot clip, the filter chain, the limiter's makeup gain, and stereo width</td></tr>
+              <tr><td><strong>Total</strong></td><td class="num"><strong>62</strong></td><td></td></tr>
             </tbody>
           </table>
         </div>
-        <p>The security tests start the real server on a free port while they run.</p>
+        <p>The site tests start the real local server on a free port while they run.</p>
       </section>
 
       <section class="track" id="limits">
-        <h2><span class="eyebrow">Track 14</span>Limits and open points</h2>
+        <h2><span class="eyebrow">Track 09</span>Limits and open points</h2>
         <h3>Limits of the design</h3>
         <ul>
-          <li><strong>Spotify.</strong> Playing inside the page needs Premium. Development Mode needs the app owner to have Premium and allows at most five other people. Search returns at most 10 results. Spotify's developer terms do not allow publishing an app that alters their audio.</li>
-          <li><strong>Delay.</strong> The AI path runs about 1.3 to 1.5 seconds behind the player on the README's RTX 4050 laptop, and more on a busier GPU. It needs a 59 MB download on first use. A GPU that takes over 2.5 seconds a run falls back to the Fast remover.</li>
+          <li><strong>Delay.</strong> The AI path runs about 1.3 to 1.5 seconds behind the music tab on an RTX 4050 laptop GPU, and more on a busier GPU. It needs a 59 MB download on first use. A GPU that takes over 2.5 seconds a run falls back to the Fast remover.</li>
           <li><strong>Fast is a compromise.</strong> It removes what is centred, so a voice mixed off-centre survives, and a song that is mono is left alone.</li>
-          <li><strong>Browsers.</strong> Only Chromium browsers on a computer can share a tab's sound, so only they get the live remover. Safari support is written from the code and Spotify's documentation, which names Safari on macOS as supported without a version. It has not been tried on a real Safari.</li>
-          <li><strong>YouTube Music.</strong> There is no connector to its player: only a search link and Any tab mode.</li>
+          <li><strong>Browsers.</strong> Only Chromium browsers on a computer can share a tab's sound, so only they get the live remover. Safari, Firefox, phones and tablets get a message saying so.</li>
+          <li><strong>Two windows.</strong> The cleaned sound plays from a small second window, which must stay open (minimised is fine). A browser that blocks pop-ups needs a second click on “Open window”.</li>
         </ul>
 
-        <h3>Small mismatches found while writing this guide</h3>
+        <h3>Found while writing this guide</h3>
         <ul>
-          <li>The README says the resampler converts between 48 kHz and 44.1 kHz. The code converts between whatever rate the sound card runs at and 44.1 kHz.</li>
-          <li>The README says the model runs “about every 0.6 s”. That holds for runs of about 0.2 to 0.46 seconds (see the table in Track 06).</li>
-          <li>A comment in <code>album-wall.css</code> says the landing page puts the wall in two frames. It uses one fixed layer.</li>
-          <li>Comments in <code>turntable-motion.js</code> and <code>matcher.js</code> mention a drawing in <code>index.html</code>, a pop-up and an extension. The arm's drawing is in <code>app.html</code>, and neither of the others exists any more. <code>parseTabTitle</code> in <code>matcher.js</code> is only used by tests.</li>
+          <li>No page registers the service worker in <code>sw.js</code>, and no page links <code>manifest.webmanifest</code>, so the offline copy (Track 06) is written and tested but not yet in use, and the site cannot be installed as an app.</li>
           <li>A note in <code>dsp-core.js</code> asks whether the Fast remover's <em>reach</em> should widen near the top of the slider. It is fixed at 0.5.</li>
         </ul>
 
-        <h3>Statements that rest on a comment, not on a run</h3>
+        <h3>Statements that rest on someone else's measurement</h3>
         <ul>
-          <li>That Spotify rotates refresh tokens and may skip the approval screen for a returning user: both come from comments in the login code.</li>
-          <li>That a friend list is limited to five people: from the landing page's text.</li>
-          <li>The README's quality figures (−33 dB, 21.5 dB, −5 dB, 10.5 dB, 8 dB) were read, not re-measured.</li>
+          <li>The quality figures (−33 dB, 21.5 dB, −5 dB, 10.5 dB, 8 dB) and the delays measured on an RTX 4050 come from the original BGM Mode project, which runs the same remover code. They were read, not re-measured.</li>
         </ul>
       </section>
 
       <section class="track" id="reference">
-        <h2><span class="eyebrow">Track 15</span>Reference</h2>
+        <h2><span class="eyebrow">Track 10</span>Reference</h2>
 
         <h3>What the browser stores</h3>
         <div class="tablewrap">
           <table>
-            <caption>Local storage, session storage and caches</caption>
+            <caption>Local storage and caches</caption>
             <thead><tr><th>Key</th><th>Where</th><th>What it holds</th></tr></thead>
             <tbody>
-              <tr><td><code>bgm.auth</code></td><td>local storage</td><td>the login: access token, refresh token, expiry and Client ID</td></tr>
-              <tr><td><code>bgm.signedOut</code></td><td>local storage</td><td>set when you log out on purpose, so automatic sign-in stays off</td></tr>
-              <tr><td><code>bgm.settings</code></td><td>local storage</td><td>the settings in Track 02, including the Sound values</td></tr>
-              <tr><td><code>bgm.covers</code></td><td>local storage</td><td>the album-wall covers (secure addresses only)</td></tr>
-              <tr><td><code>bgm.login</code></td><td>session storage</td><td>the verifier, state and Client ID while a login is in progress</td></tr>
-              <tr><td><code>bgm.autoSignIn</code></td><td>session storage</td><td>this tab has already tried automatic sign-in</td></tr>
-              <tr><td><code>bgm-mode-v23</code></td><td>cache storage</td><td>a saved copy of the app</td></tr>
-              <tr><td><code>bgm-mode-model</code></td><td>cache storage</td><td>the AI model</td></tr>
+              <tr><td><code>bgm.settings</code></td><td>local storage</td><td>the remover quality (AI or Fast), the strength slider and the Sound values</td></tr>
+              <tr><td><code>bgm-mode-model</code></td><td>cache storage</td><td>the AI model, about 56 MB</td></tr>
+              <tr><td><code>bgm-vocal-remover-v1</code></td><td>cache storage</td><td>a saved copy of the site, once the service worker runs</td></tr>
             </tbody>
           </table>
         </div>
@@ -1807,21 +1148,18 @@ footer.end p { max-width: 70ch; }
         <h3>Where things are</h3>
         <div class="tablewrap">
           <table>
-            <caption>Files in bgm-mode/ (the ones under src/ are named without the folder)</caption>
+            <caption>Files in this repository (the ones under src/ are named without the folder)</caption>
             <thead><tr><th>Area</th><th>Files</th></tr></thead>
             <tbody>
-              <tr><td>Landing page</td><td><code>index.html</code>, <code>landing.js</code>, <code>landing.css</code>, <code>intro.js</code> (the record drop), <code>sound-demo.js</code></td></tr>
-              <tr><td>Player</td><td><code>app.html</code>, <code>app.js</code> (the controller), <code>app.css</code>, <code>guide.js</code> (setup guide), <code>settings.js</code></td></tr>
-              <tr><td>Spotify</td><td><code>auth.js</code>, <code>spotify-api.js</code>, <code>player.js</code> (Web Playback SDK)</td></tr>
-              <tr><td>Song logic</td><td><code>matcher.js</code>, <code>bgm.js</code>, <code>now-playing.js</code>, <code>covers.js</code>, <code>ytmusic.js</code></td></tr>
-              <tr><td>Live remover</td><td><code>live-remover.js</code>, <code>engine.html</code>, <code>engine.js</code></td></tr>
+              <tr><td>The page</td><td><code>index.html</code>, <code>studio.js</code>, <code>studio.css</code>, <code>theme.css</code>, <code>settings.js</code></td></tr>
+              <tr><td>Capture and the engine window</td><td><code>live-remover.js</code>, <code>engine.html</code>, <code>engine.js</code></td></tr>
               <tr><td>AI remover</td><td><code>ai-model.js</code>, <code>ai-pipeline.js</code>, <code>separator.js</code>, <code>fft.js</code>, <code>resampler.js</code>, <code>playback-fifo.js</code>, <code>ai-io.worklet.js</code></td></tr>
               <tr><td>Fast remover</td><td><code>dsp-core.js</code>, <code>vocal-remover.worklet.js</code></td></tr>
               <tr><td>Sound</td><td><code>sound.js</code>, <code>sound-panel.js</code>, <code>range.js</code> (slider fill)</td></tr>
-              <tr><td>Visuals</td><td><code>album-wall.js</code>, <code>album-wall-layout.js</code>, <code>album-wall-paint.js</code>, <code>album-wall-worker.js</code>, <code>frame-pacer.js</code>, <code>sleeves.js</code>, <code>turntable.js</code>, <code>turntable-motion.js</code>, <code>kinetic-type.js</code></td></tr>
-              <tr><td>Errors and offline</td><td><code>404.html</code>, <code>error.css</code>, <code>crash.js</code>, <code>sw.js</code>, <code>manifest.webmanifest</code></td></tr>
-              <tr><td>Server and headers</td><td><code>serve.mjs</code>, <code>security-headers.mjs</code>, <code>netlify.toml</code></td></tr>
-              <tr><td>Other</td><td><code>tests/</code>, <code>tools/make-icons.mjs</code>, <code>assets/</code> (design kit), <code>fonts/</code>, <code>icons/</code>, <code>models/</code> (the AI model, not in git), <code>README.md</code></td></tr>
+              <tr><td>Offline and errors</td><td><code>sw.js</code>, <code>404.html</code>, <code>error.css</code>, <code>crash.js</code>, <code>manifest.webmanifest</code></td></tr>
+              <tr><td>Reading pages</td><td><code>guide.html</code> (this page), <code>privacy.html</code></td></tr>
+              <tr><td>Server, headers and hosting</td><td><code>serve.mjs</code>, <code>security-headers.mjs</code>, <code>vercel.json</code>, <code>.vercelignore</code>, <code>netlify.toml</code>, <code>robots.txt</code>, <code>sitemap.xml</code>, <code>ads.txt</code></td></tr>
+              <tr><td>Other</td><td><code>tests/</code>, <code>tools/</code> (host config, domain, icons), <code>fonts/</code>, <code>icons/</code>, <code>models/</code> (the AI model when run locally, not in git), <code>README.md</code></td></tr>
             </tbody>
           </table>
         </div>
@@ -1829,7 +1167,6 @@ footer.end p { max-width: 70ch; }
         <h3>Words used in this guide</h3>
         <dl class="glance">
           <dt>AudioWorklet</dt><dd>A small program the browser runs on its real-time audio thread, where code must never be slow.</dd>
-          <dt>Context</dt><dd>The playlist or album a Spotify song is playing from.</dd>
           <dt>COOP, CORP</dt><dd>Headers that keep a page apart from other sites' windows, and keep other sites from loading its files.</dd>
           <dt>Cross-fade</dt><dd>Blending the end of one stretch of sound into the start of the next so the join cannot be heard.</dd>
           <dt>CSP</dt><dd>Content Security Policy: a header listing where a page may load scripts, pictures and data from. The browser refuses everything else.</dd>
@@ -1838,9 +1175,6 @@ footer.end p { max-width: 70ch; }
           <dt>Hann window</dt><dd>A smooth fade in and out applied to each slice so slices join without edges.</dd>
           <dt>Hop</dt><dd>How far the cut moves between two frames: 1024 samples here.</dd>
           <dt>ONNX</dt><dd>A file format for neural networks. ONNX Runtime is the program that runs one.</dd>
-          <dt>OffscreenCanvas</dt><dd>A canvas a worker can draw on, away from the page's main thread.</dd>
-          <dt>PKCE</dt><dd>Proof Key for Code Exchange: a login scheme that needs no client secret.</dd>
-          <dt>PWA</dt><dd>Progressive web app: a site that can be installed and can open offline.</dd>
           <dt>Spectrogram</dt><dd>A picture of how much of each frequency is present over time.</dd>
           <dt>STFT</dt><dd>Short-time Fourier transform: the FFT run on overlapping frames to make a spectrogram. The inverse STFT turns one back into sound.</dd>
           <dt>Strength</dt><dd>How much of the removal is applied, from 0 to 1.</dd>
@@ -1850,7 +1184,7 @@ footer.end p { max-width: 70ch; }
       </section>
 
       <footer class="end">
-        <p>Everything in this guide was read from the BGM Mode code at commit 2159509 and checked against it. Tables of step sizes, frame rates, filter curves, the wall's plane and the tonearm's angles were computed with the project's own functions or formulas, so no figure was typed by hand. Where a statement rests only on a comment or on page text, the text says so.</p>
+        <p>Everything in this guide was checked against this repository's code in December 2026. Tables of step sizes and filter curves were computed with the project's own functions or formulas, so no figure was typed by hand. Where a statement rests on someone else's measurement, the text says so.</p>
       </footer>
     </main>
   </div>

@@ -1,4 +1,4 @@
-// Live vocal remover for songs that have no official instrumental.
+// Live vocal remover for whatever another browser tab is playing.
 //
 // Protected audio can't be read out of a page directly. Instead it uses the
 // browser's tab sharing: getDisplayMedia() captures a tab's sound and mutes it locally
@@ -33,12 +33,12 @@ export function captureOptions(source) {
 /**
  * Why the live remover can't run in this browser, in plain words, with what still works. It needs a tab's sound
  * shared with it, which only Chromium browsers (Chrome, Edge, Brave) on a computer can do; Safari and Firefox share
- * a screen's picture but not a tab's sound. Everything else in BGM Mode, official instrumentals included, works there.
+ * a screen's picture but not a tab's sound.
  */
 export function unsupportedReason(userAgent) {
   if (/Mobi|Android|iPhone|iPad/i.test(userAgent)) return 'The live remover needs a computer: phones and tablets can’t share a tab’s sound.';
-  if (/Firefox\//.test(userAgent)) return 'Firefox can’t share a tab’s sound, which the live remover needs: use Chrome or Edge for it. Official instrumentals work here.';
-  if (/Safari\//.test(userAgent) && !/Chrom(?:e|ium)\/|Edg\//.test(userAgent)) return 'Safari can’t share a tab’s sound, which the live remover needs: use Chrome or Edge for it. Official instrumentals work here.';
+  if (/Firefox\//.test(userAgent)) return 'Firefox can’t share a tab’s sound, which the live remover needs: use Chrome or Edge for it.';
+  if (/Safari\//.test(userAgent) && !/Chrom(?:e|ium)\/|Edg\//.test(userAgent)) return 'Safari can’t share a tab’s sound, which the live remover needs: use Chrome or Edge for it.';
   return 'The live remover needs Chrome or Edge on a computer.';
 }
 
