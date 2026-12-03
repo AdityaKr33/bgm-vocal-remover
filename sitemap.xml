@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SET YOUR DOMAIN: run `node tools/set-domain.mjs https://your-site.example`. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://bgm-vocal-remover.vercel.app/</loc><changefreq>monthly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://bgm-vocal-remover.vercel.app/guide</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://bgm-vocal-remover.vercel.app/privacy</loc><changefreq>yearly</changefreq><priority>0.2</priority></url>
+  <url><loc>https://bgm-vocal-remover.vercel.app/</loc><lastmod>2026-12-03</lastmod><changefreq>monthly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://bgm-vocal-remover.vercel.app/help</loc><lastmod>2026-12-03</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://bgm-vocal-remover.vercel.app/karaoke</loc><lastmod>2026-12-03</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://bgm-vocal-remover.vercel.app/vocal-removal</loc><lastmod>2026-12-03</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://bgm-vocal-remover.vercel.app/guide</loc><lastmod>2026-12-03</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://bgm-vocal-remover.vercel.app/about</loc><lastmod>2026-12-03</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://bgm-vocal-remover.vercel.app/privacy</loc><lastmod>2026-12-03</lastmod><changefreq>yearly</changefreq><priority>0.2</priority></url>
 </urlset>

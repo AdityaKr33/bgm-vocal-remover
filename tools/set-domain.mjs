@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PLACEHOLDER = 'https://bgm-mode.example';
-const FILES = ['index.html', 'app.html', 'privacy.html', 'guide.html', 'sitemap.xml', 'robots.txt'];
+const FILES = ['index.html', 'privacy.html', 'guide.html', 'help.html', 'karaoke.html', 'vocal-removal.html', 'about.html', 'sitemap.xml', 'robots.txt'];
 
 const input = process.argv[2];
 if (!input) {

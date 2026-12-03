@@ -33,7 +33,8 @@ test('where the live remover can’t run, the listener is told why in plain word
   const FIREFOX = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0';
   const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1';
   const CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36';
-  assert.match(unsupportedReason(SAFARI), /^Safari can’t share a tab’s sound.*Chrome or Edge.*Official instrumentals work here/);
+  assert.match(unsupportedReason(SAFARI), /^Safari can’t share a tab’s sound.*Chrome or Edge/);
+  assert.doesNotMatch(unsupportedReason(SAFARI), /instrumental/i, "a feature this site does not have");
   assert.match(unsupportedReason(FIREFOX), /^Firefox can’t share a tab’s sound/);
   assert.match(unsupportedReason(IPHONE), /needs a computer/);
   assert.match(unsupportedReason(CHROME), /Chrome or Edge on a computer/, 'a Chromium browser without tab sharing');

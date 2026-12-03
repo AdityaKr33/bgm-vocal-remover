@@ -1,0 +1,206 @@
+<!doctype html>
+<!-- A practical guide: using the live remover for karaoke, singing practice and lyric-free study music. Every
+     setting it names exists on the front page (src/studio.js, src/sound.js). -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>How to Make a Karaoke Track From Any Song in Your Browser | BGM Mode</title>
+  <meta name="description" content="Turn any song playing in a browser tab into a karaoke or practice backing track, live and for free: which remover to pick, the best strength and sound settings, dealing with the delay, and what will not come out cleanly.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <!-- SET YOUR DOMAIN: run `node tools/set-domain.mjs https://your-site.example` once after deploying. -->
+  <link rel="canonical" href="https://bgm-vocal-remover.vercel.app/karaoke">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://bgm-vocal-remover.vercel.app/karaoke">
+  <meta property="og:title" content="How to make a karaoke track from any song in your browser">
+  <meta property="og:description" content="Settings, tips and honest limits for turning a song in any tab into a backing track, live.">
+  <meta property="og:image" content="https://bgm-vocal-remover.vercel.app/share.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="icons/icon-32.png" sizes="32x32">
+  <meta name="theme-color" content="#f4ebdb">
+  <link rel="stylesheet" href="src/theme.css">
+  <link rel="stylesheet" href="src/studio.css">
+  <!-- Google AdSense. Its hosts are allowed in security-headers.mjs; ads.txt names the same publisher. -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4372918574861739"
+       crossorigin="anonymous"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "How to make a karaoke track from any song in your browser",
+    "description": "Settings, tips and honest limits for turning a song in any tab into a backing track, live.",
+    "author": { "@type": "Person", "name": "Aditya Kumar" },
+    "datePublished": "2026-12-03",
+    "dateModified": "2026-12-03",
+    "isAccessibleForFree": true
+  }
+  </script>
+</head>
+<body class="studio">
+  <header class="st-top">
+    <a class="st-brand" href="./">
+      <span class="st-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+      BGM Mode
+    </a>
+    <nav class="st-nav" aria-label="Pages">
+      <a href="./">Remover</a>
+      <a href="help.html">Help</a>
+      <a href="karaoke.html" aria-current="page">Karaoke</a>
+      <a href="vocal-removal.html">Explained</a>
+      <a href="about.html">About</a>
+    </nav>
+  </header>
+
+  <main class="st-band st-prose">
+    <p class="st-wide st-crumb"><a href="./">BGM Mode</a> › Guides</p>
+    <h1>How to make a karaoke track from any song in your browser</h1>
+    <p class="st-wide st-updated">By Aditya Kumar. Last updated 3 December 2026.</p>
+
+    <p class="st-wide">
+      Most songs never get an official karaoke version, and the ones that do are often a re-recording that does
+      not quite sound like the original. BGM Mode takes the song you already have playing, in any browser tab, and
+      takes the singer out while it plays. No file to find, nothing to upload, nothing to wait for. This guide is
+      about getting a good backing track out of it: which settings to use, how to handle the short delay, and
+      which songs will and will not come out clean.
+    </p>
+
+    <h2>What you need</h2>
+    <ul class="st-wide">
+      <li>A computer with Chrome, Edge or Brave.</li>
+      <li>The song playing in a browser tab: a YouTube video, YouTube Music, SoundCloud, Bandcamp, or an audio file opened in a tab.</li>
+      <li>Speakers or headphones. If you will sing into a microphone, headphones stop the backing track leaking into it.</li>
+    </ul>
+
+    <h2>Two-minute setup</h2>
+    <ol class="st-wide">
+      <li>Open the song in one tab.</li>
+      <li>Open <a href="./">BGM Mode</a> in another, choose <b>AI</b> and press <b>Download</b> the first time (56 MB, once).</li>
+      <li>Press <b>Start</b>, pick the song's tab, keep <b>Also share tab audio</b> on, and press Share.</li>
+      <li>A small window opens and plays the song without the lead vocal. Play the song from the start in its own tab.</li>
+    </ol>
+    <p class="st-wide">If any step goes wrong, the <a href="help.html">help page</a> lists every message and its fix.</p>
+
+    <h2>AI or Fast?</h2>
+    <p class="st-wide">
+      For karaoke, use <b>AI</b> whenever your computer can run it. It takes the voice down to about 2 % of its
+      level, catches backing vocals and harmonies, and keeps the drums and bass intact. <b>Fast</b> works on any
+      computer and has almost no delay, but it only removes what sits in the centre of the stereo mix, so backing
+      vocals, echoes and reverb on the voice stay behind. Fast is good for a quick sing-along; AI is what you want
+      for a track that sounds like a real instrumental.
+    </p>
+    <div class="st-wide st-table">
+      <table>
+        <thead><tr><th scope="col"></th><th scope="col">AI</th><th scope="col">Fast</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Lead vocal</th><td>Almost gone</td><td>Much quieter</td></tr>
+          <tr><th scope="row">Backing vocals, harmonies</th><td>Mostly removed</td><td>Usually stay</td></tr>
+          <tr><th scope="row">Reverb and echo on the voice</th><td>Mostly removed</td><td>Often a faint ghost remains</td></tr>
+          <tr><th scope="row">Mono and old recordings</th><td>Works</td><td>Leaves the song alone</td></tr>
+          <tr><th scope="row">Delay behind the video</th><td>About 1.3–1.5 s</td><td>Almost none</td></tr>
+          <tr><th scope="row">Needs</th><td>A graphics card with WebGPU</td><td>Any computer</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Use Strength to keep a guide vocal</h2>
+    <p class="st-wide">
+      The <b>Strength</b> slider sets how much of the voice comes out. At 100 % you get the full karaoke version.
+      When you are still learning a song, try 60–80 %: the singer drops to a quiet guide in the background, so you
+      can hear where the melody goes without being drowned out. Bring it up to 100 % as you get confident. The slider
+      works in both modes and changes smoothly while the song plays.
+    </p>
+
+    <h2>Sound settings that suit singing</h2>
+    <p class="st-wide">
+      Taking the voice out leaves a hole in the middle of the song, and some mixes sound thin without it. Press
+      <b>Sound</b> and try these:
+    </p>
+    <ul class="st-wide">
+      <li><b>Acoustic</b> brings guitars and piano forward and close, which is what you sing against in most ballads.</li>
+      <li><b>Punchy</b> tightens the drums, useful when you need to feel the beat to stay in time.</li>
+      <li><b>Laptop speakers</b> gives small speakers more body without the boom.</li>
+      <li><b>Fine-tune Instruments</b> up a few steps if the melody line gets lost, or <b>Clarity</b> up to hear the rhythm guitar and keys more crisply.</li>
+      <li><b>Space</b> below 100 narrows the stereo picture. On headphones a narrower picture can make it easier to hear yourself over the track.</li>
+    </ul>
+    <p class="st-wide">The limiter at the end stops anything from clipping, so you can experiment freely.</p>
+
+    <h2>Living with the delay</h2>
+    <p class="st-wide">
+      The AI remover listens to a few seconds of music at a time, so what you hear runs about 1.3 to 1.5 seconds
+      behind the tab. The video and any on-screen lyrics in that tab run that much ahead of the music you hear.
+      What works:
+    </p>
+    <ul class="st-wide">
+      <li><b>Sing to what you hear, not what you see.</b> If you know the song, ignore the screen and the delay disappears: the backing track is perfectly in time with itself.</li>
+      <li><b>Read lyrics from a separate page</b> instead of a lyric video, and scroll at your own pace.</li>
+      <li><b>Use Fast for lyric videos.</b> It has almost no delay, so the words on screen line up with the music.</li>
+    </ul>
+
+    <h2>Songs that work best, and ones that fight back</h2>
+    <h3>Usually clean</h3>
+    <ul class="st-wide">
+      <li>Studio recordings of pop, rock, R&amp;B, Bollywood and film songs with one clear lead singer.</li>
+      <li>Acoustic tracks: voice and guitar or piano.</li>
+      <li>Songs with instrumental breaks, where you can hear the track is untouched.</li>
+    </ul>
+    <h3>Expect some traces</h3>
+    <ul class="st-wide">
+      <li><b>Live recordings</b>, where the voice bleeds into every microphone on stage and the crowd sings too.</li>
+      <li><b>Choirs and stacked harmonies</b>: the AI removes most of them, but a wall of voices leaves more behind than one singer.</li>
+      <li><b>Voice used as an instrument</b>: chopped vocal samples in dance music, heavily auto-tuned hooks, vocoders. To the model these sit between voice and synth.</li>
+      <li><b>Low-quality uploads</b>: a song that was already squeezed hard (a low-bitrate rip, a recording of a recording) has artefacts the model mistakes for voice.</li>
+    </ul>
+    <p class="st-wide">
+      <a href="vocal-removal.html">How vocal removal works</a> explains why each of these is hard, for either method.
+    </p>
+
+    <h2>Not just karaoke</h2>
+    <ul class="st-wide">
+      <li><b>Singing practice.</b> Sing the part yourself over the real arrangement, at Strength 100 %, and you hear exactly what you sound like against it.</li>
+      <li><b>Playing along.</b> Guitarists, pianists and drummers can play over the song without the voice crowding the same range.</li>
+      <li><b>Studying or working.</b> Many people find lyrics pull their attention while reading. Keep the music, lose the words. The <i>Deep focus</i> style is warm and soft for long sessions. This is why I built BGM Mode.</li>
+      <li><b>Learning a language's songs.</b> Sing a song in a language you are learning once you know the words, without leaning on the original singer.</li>
+    </ul>
+
+    <h2>Recording and sharing</h2>
+    <p class="st-wide">
+      BGM Mode does not record anything: it plays the cleaned sound and keeps nothing. If you record yourself
+      singing over it with other software, remember the backing track is still the original artist's recording.
+      Singing at home is one thing; posting it publicly or using it commercially needs the rights holder's
+      permission, the same as with any other copy of their music.
+    </p>
+
+    <p class="st-wide st-note">
+      Ready? <a href="./">Open the remover</a>, or read the <a href="help.html">help page</a> first if this is your
+      first time.
+    </p>
+  </main>
+
+  <footer class="st-foot">
+    <div class="st-foot-grid">
+      <div>
+        <h2>BGM Mode</h2>
+        <p>A live vocal remover that runs in your browser and uploads nothing. Free, with no account.</p>
+      </div>
+      <div>
+        <h2>Guides</h2>
+        <p class="st-social st-col">
+          <a href="help.html">Help and troubleshooting</a>
+          <a href="karaoke.html">Make a karaoke track from any song</a>
+          <a href="vocal-removal.html">How vocal removal works</a>
+          <a href="guide.html">How BGM Mode is built</a>
+        </p>
+      </div>
+      <div>
+        <h2>About</h2>
+        <p class="st-social st-col">
+          <a href="about.html">About and contact</a>
+          <a href="privacy.html">Privacy</a>
+          <a href="https://github.com/AdityaKr33/bgm-vocal-remover" target="_blank" rel="noreferrer">Source code</a>
+        </p>
+      </div>
+    </div>
+    <p class="st-fine">Not affiliated with, or endorsed by, any music service. Vocal removal is for personal use: respect the rights of the music you process.</p>
+  </footer>
+</body>
+</html>

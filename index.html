@@ -86,10 +86,11 @@
       <span class="st-bars" aria-hidden="true"><i></i><i></i><i></i></span>
       BGM Mode
     </a>
-    <nav class="st-nav" aria-label="Sections">
-      <a href="#how">How it works</a>
-      <a href="#works">Works with</a>
-      <a href="#faq">Questions</a>
+    <nav class="st-nav" aria-label="Pages">
+      <a href="help.html">Help</a>
+      <a href="karaoke.html">Karaoke</a>
+      <a href="vocal-removal.html">Explained</a>
+      <a href="about.html">About</a>
     </nav>
   </header>
 
@@ -173,8 +174,9 @@
         </article>
       </div>
       <p class="st-more">
-        Want the whole story? <a href="guide.html">Read how it is built</a>: the audio pipeline, the
-        streaming maths and the browser APIs behind it, with diagrams.
+        Want the plain-language version? <a href="vocal-removal.html">How vocal removers work</a> compares the
+        two methods and the sounds each leaves behind. Want the whole story? <a href="guide.html">Read how it is
+        built</a>: the audio pipeline, the streaming maths and the browser APIs behind it, with diagrams.
       </p>
     </section>
 
@@ -194,7 +196,41 @@
       </p>
     </section>
 
-    <section class="st-band" id="privacy-short">
+    <section class="st-band" id="guides">
+      <h2>Guides</h2>
+      <div class="st-grid">
+        <article>
+          <h3><a href="help.html">Help and troubleshooting</a></h3>
+          <p>
+            The setup step by step, what every message means, and fixes for no sound, vocals still audible,
+            crackles, the delay and AI mode not starting.
+          </p>
+        </article>
+        <article>
+          <h3><a href="karaoke.html">Make a karaoke track from any song</a></h3>
+          <p>
+            Which remover to pick, the Strength setting that keeps a quiet guide vocal while you learn, sound
+            styles that suit singing, and how to live with the delay.
+          </p>
+        </article>
+        <article>
+          <h3><a href="vocal-removal.html">How vocal removal works</a></h3>
+          <p>
+            Phase cancellation against AI separation in plain words, with the real numbers: why one leaves
+            backing vocals and reverb, and why the other needs a graphics card.
+          </p>
+        </article>
+        <article>
+          <h3><a href="about.html">About BGM Mode</a></h3>
+          <p>
+            Who makes it and why, how it is paid for and tested, what has changed lately, and how to get in
+            touch.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section class="st-band alt" id="privacy-short">
       <h2>Nothing is uploaded</h2>
       <p class="st-wide">
         Most vocal removers make you upload a file to their servers. This one does not have servers to
@@ -204,7 +240,7 @@
       </p>
     </section>
 
-    <section class="st-band alt" id="faq">
+    <section class="st-band" id="faq">
       <h2>Questions</h2>
       <dl class="st-faq">
         <dt>Is my music uploaded anywhere?</dt>
@@ -226,7 +262,10 @@
         <dd>If this page played the cleaned sound itself, the share would capture that sound again and you would hear a loop. The small window has its own audio output, outside the share.</dd>
 
         <dt>Can I use it for karaoke or practice?</dt>
-        <dd>Yes, that is what it is for: backing tracks to sing or play over, and music to study to without the lyrics pulling your attention.</dd>
+        <dd>Yes, that is what it is for: backing tracks to sing or play over, and music to study to without the lyrics pulling your attention. The <a href="karaoke.html">karaoke guide</a> has the best settings.</dd>
+
+        <dt>Something isn't working. Where do I start?</dt>
+        <dd>The <a href="help.html">help page</a> explains every message the remover shows and how to fix the common problems.</dd>
       </dl>
     </section>
 
@@ -257,7 +296,11 @@
       <div>
         <h2>More</h2>
         <p class="st-social st-col">
+          <a href="help.html">Help and troubleshooting</a>
+          <a href="karaoke.html">Make a karaoke track</a>
+          <a href="vocal-removal.html">How vocal removal works</a>
           <a href="guide.html">How it is built</a>
+          <a href="about.html">About and contact</a>
           <a href="privacy.html">Privacy</a>
           <a href="https://github.com/AdityaKr33/bgm-vocal-remover" target="_blank" rel="noreferrer">Source code</a>
         </p>

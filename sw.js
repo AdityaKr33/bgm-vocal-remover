@@ -2,7 +2,7 @@
 // to the cache so the installed app still opens when the server is off. The server's API is never
 // cached; the AI model has its own cache, filled by src/ai-model.js and kept across app updates. A page
 // with no cached copy gets the error page, switched to "can't reach BGM Mode", never the browser's own.
-const CACHE = 'bgm-vocal-remover-v1';
+const CACHE = 'bgm-vocal-remover-v2';
 const MODEL_CACHE = 'bgm-mode-model';
 const SHELL = [
   './',
@@ -10,6 +10,10 @@ const SHELL = [
   'engine.html',
   'guide.html',
   'privacy.html',
+  'help.html',
+  'karaoke.html',
+  'vocal-removal.html',
+  'about.html',
   '404.html',
   'manifest.webmanifest',
   'src/studio.js',

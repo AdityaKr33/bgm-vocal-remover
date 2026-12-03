@@ -1,0 +1,150 @@
+<!doctype html>
+<!-- Who makes BGM Mode, why, how it is paid for and kept working, how to get in touch, and what has changed.
+     The change list is written by hand from the repository's history: add a line when something visible changes. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>About and Contact | BGM Mode</title>
+  <meta name="description" content="Who makes BGM Mode, the free live vocal remover, why it exists, how it is paid for and tested, how to get in touch, and what has changed recently.">
+  <meta name="robots" content="index, follow">
+  <!-- SET YOUR DOMAIN: run `node tools/set-domain.mjs https://your-site.example` once after deploying. -->
+  <link rel="canonical" href="https://bgm-vocal-remover.vercel.app/about">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://bgm-vocal-remover.vercel.app/about">
+  <meta property="og:title" content="About BGM Mode">
+  <meta property="og:description" content="Who makes the free live vocal remover, why, and how to get in touch.">
+  <meta property="og:image" content="https://bgm-vocal-remover.vercel.app/share.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="icons/icon-32.png" sizes="32x32">
+  <meta name="theme-color" content="#f4ebdb">
+  <link rel="stylesheet" href="src/theme.css">
+  <link rel="stylesheet" href="src/studio.css">
+  <!-- Google AdSense. Its hosts are allowed in security-headers.mjs; ads.txt names the same publisher. -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4372918574861739"
+       crossorigin="anonymous"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    "name": "About BGM Mode",
+    "dateModified": "2026-12-03",
+    "mainEntity": {
+      "@type": "Person",
+      "name": "Aditya Kumar",
+      "affiliation": { "@type": "CollegeOrUniversity", "name": "Indian Institute of Science, Bengaluru" },
+      "sameAs": [
+        "https://www.linkedin.com/in/aditya-kumar-40585142a/",
+        "https://github.com/AdityaKr33"
+      ]
+    }
+  }
+  </script>
+</head>
+<body class="studio">
+  <header class="st-top">
+    <a class="st-brand" href="./">
+      <span class="st-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+      BGM Mode
+    </a>
+    <nav class="st-nav" aria-label="Pages">
+      <a href="./">Remover</a>
+      <a href="help.html">Help</a>
+      <a href="karaoke.html">Karaoke</a>
+      <a href="vocal-removal.html">Explained</a>
+      <a href="about.html" aria-current="page">About</a>
+    </nav>
+  </header>
+
+  <main class="st-band st-prose">
+    <h1>About BGM Mode</h1>
+    <p class="st-wide st-updated">Last updated 3 December 2026.</p>
+
+    <h2>What it is</h2>
+    <p class="st-wide">
+      BGM Mode is a free vocal remover that works live, on whatever a browser tab is playing. Share the tab, and a
+      small window plays the same music without the singer, a second or so behind. It runs an AI model on your own
+      graphics card, so nothing is uploaded and there is no account. “BGM” is short for background music, which is
+      what it turns a song into.
+    </p>
+
+    <h2>Who makes it</h2>
+    <p class="st-wide">
+      I'm Aditya Kumar, an aerospace engineering student at the Indian Institute of Science (IISc), Bengaluru. My
+      coursework is full of signal processing and numerical methods, and BGM Mode started as a way to put them to
+      use on a problem I had every day.
+    </p>
+
+    <h2>Why it exists</h2>
+    <p class="st-wide">
+      I study with music, but lyrics pull my attention away from what I'm reading. Instrumental playlists never have
+      the songs I actually want, and most songs have no official instrumental. The vocal removers I found all wanted
+      a file uploaded, a wait, and often a subscription, which is no use for a playlist that changes every three
+      minutes. So I built one that listens to the tab instead: start the playlist, press Start, keep studying.
+    </p>
+    <p class="st-wide">
+      It turned out to be useful for more than studying: singing practice, karaoke with songs that have no karaoke
+      version, and playing an instrument along with a track. The <a href="karaoke.html">karaoke guide</a> covers
+      those.
+    </p>
+
+    <h2>How it is built and kept working</h2>
+    <ul class="st-wide">
+      <li><b>Open source.</b> Every line is public on <a href="https://github.com/AdityaKr33/bgm-vocal-remover" target="_blank" rel="noreferrer">GitHub</a>. You can read exactly what the page does with your audio (nothing but play it back) and run your own copy.</li>
+      <li><b>Tested.</b> An automated test suite checks the signal processing, the AI streaming maths, the sound controls and the site's security headers before every change goes live.</li>
+      <li><b>Documented.</b> <a href="guide.html">How BGM Mode is built</a> explains the whole system, with diagrams, and the numbers in it come from the code.</li>
+      <li><b>Private by design.</b> There is no server that could receive your music. <a href="privacy.html">The privacy policy</a> lists everything the page loads and stores.</li>
+    </ul>
+
+    <h2>How it is paid for</h2>
+    <p class="st-wide">
+      Using BGM Mode costs nothing. Ads from Google AdSense on the reading pages help cover the costs; they are never
+      shown inside the remover window and they never receive any audio. If it saves you a subscription, you can also
+      <a href="https://github.com/sponsors/AdityaKr33" target="_blank" rel="noreferrer">sponsor it on GitHub</a>.
+    </p>
+
+    <h2 id="contact">Contact</h2>
+    <p class="st-wide">I read everything that comes in. The quickest ways to reach me:</p>
+    <ul class="st-wide">
+      <li><b>Something broken or a feature idea:</b> open an issue on <a href="https://github.com/AdityaKr33/bgm-vocal-remover/issues" target="_blank" rel="noreferrer">GitHub</a>. Say which browser and operating system you use and what the remover showed.</li>
+      <li><b>Anything else:</b> message me on <a href="https://www.linkedin.com/in/aditya-kumar-40585142a/" target="_blank" rel="noreferrer">LinkedIn</a> or <a href="https://www.instagram.com/aadi._.itya_/" target="_blank" rel="noreferrer">Instagram</a>.</li>
+    </ul>
+    <p class="st-wide">Before writing about a problem, the <a href="help.html">help page</a> may already have the answer.</p>
+
+    <h2 id="changes">What's changed</h2>
+    <ul class="st-wide">
+      <li><b>3 December 2026.</b> New <a href="help.html">help page</a> covering every message the remover shows, a <a href="karaoke.html">karaoke guide</a> and an explainer on <a href="vocal-removal.html">how vocal removal works</a>. <a href="guide.html">How it is built</a> rewritten to cover this site only. Safari and Firefox now get a clearer message. Page links now show on phones too.</li>
+      <li><b>18 November 2026.</b> Ads from Google AdSense on the reading pages, with the privacy policy updated to say so.</li>
+      <li><b>18 November 2026.</b> Moved to Vercel with the full set of security headers, and the short addresses /guide and /privacy working.</li>
+      <li><b>18 November 2026.</b> BGM Mode's live vocal remover launched as its own site: AI and Fast removers, and the Sound panel with twelve styles.</li>
+    </ul>
+  </main>
+
+  <footer class="st-foot">
+    <div class="st-foot-grid">
+      <div>
+        <h2>BGM Mode</h2>
+        <p>A live vocal remover that runs in your browser and uploads nothing. Free, with no account.</p>
+      </div>
+      <div>
+        <h2>Guides</h2>
+        <p class="st-social st-col">
+          <a href="help.html">Help and troubleshooting</a>
+          <a href="karaoke.html">Make a karaoke track from any song</a>
+          <a href="vocal-removal.html">How vocal removal works</a>
+          <a href="guide.html">How BGM Mode is built</a>
+        </p>
+      </div>
+      <div>
+        <h2>About</h2>
+        <p class="st-social st-col">
+          <a href="about.html">About and contact</a>
+          <a href="privacy.html">Privacy</a>
+          <a href="https://github.com/AdityaKr33/bgm-vocal-remover" target="_blank" rel="noreferrer">Source code</a>
+        </p>
+      </div>
+    </div>
+    <p class="st-fine">Not affiliated with, or endorsed by, any music service. Vocal removal is for personal use: respect the rights of the music you process.</p>
+  </footer>
+</body>
+</html>
